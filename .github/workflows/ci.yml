@@ -1,0 +1,39 @@
+# Typecheck and build on every push and pull request. Fast enough to be the
+# gate the Docker workflow relies on: if this fails, the published image would
+# not have built either.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Typecheck and build
+        run: npm run build
+
+      - name: Smoke-test the server
+        # Boots the real server against a throwaway data directory and checks
+        # that it migrates the schema and answers its own healthcheck.
+        run: |
+          BEETLEJUICE_DATA_DIR="$RUNNER_TEMP/data" PORT=8080 node server/index.mjs &
+          for i in $(seq 1 20); do
+            curl -fsS http://127.0.0.1:8080/api/health && break
+            sleep 0.5
+          done
+          curl -fsS http://127.0.0.1:8080/api/health | grep -q '"ok":true'
+          curl -fsS http://127.0.0.1:8080/api/public/bootstrap | grep -q '"projects"'

@@ -1,0 +1,96 @@
+# Beetlejuice — Docker Compose
+#
+#   docker compose up -d                          start (pulls the published image)
+#   docker compose pull && docker compose up -d   update to the latest image
+#   docker compose ps                             check status (look for "healthy")
+#   docker compose logs -f                        follow the logs
+#
+# Then open http://localhost:8080/admin and create the administrator account
+# BEFORE sharing the address with anyone — the first person to register on an
+# empty instance becomes the administrator.
+#
+# Compose automatically reads a sibling ".env" file, so copy ".env.example" to
+# ".env" and edit it to override any of the settings below.
+#
+# Development (live-reloading Vite + API; needs a source checkout):
+#   docker compose --profile dev up dev           -> http://localhost:5173
+
+services:
+  beetlejuice:
+    # Published automatically to GitHub Container Registry on every push to
+    # main. GHCR forces the owner/repo to lowercase, hence "authortom".
+    image: ${BEETLEJUICE_IMAGE:-ghcr.io/authortom/beetlejuice:latest}
+
+    # --- Build from source instead of pulling (optional) ------------------
+    # Requires the full repo checkout on the host. Uncomment and run
+    # `docker compose up -d --build` to build locally rather than pull.
+    # build: .
+
+    container_name: beetlejuice
+
+    # Restart on failure and on daemon/host reboot, but not if an operator
+    # deliberately stopped it.
+    restart: unless-stopped
+
+    # PID 1 that forwards signals and reaps zombies, so SIGTERM reaches node
+    # and the graceful-shutdown handler can close the server cleanly.
+    init: true
+
+    ports:
+      # "host:container". Set BEETLEJUICE_PORT in .env to serve on a different
+      # host port; the container port stays 8080 to match the healthcheck.
+      # Quoted so YAML never reinterprets it (e.g. 22:22 as base-60).
+      - "${BEETLEJUICE_PORT:-8080}:8080"
+
+    environment:
+      # Largest screenshot a reporter may attach, in MB.
+      BEETLEJUICE_MAX_UPLOAD_MB: "${BEETLEJUICE_MAX_UPLOAD_MB:-10}"
+      # Reports one address may send per minute, and per day.
+      BEETLEJUICE_SUBMIT_LIMIT: "${BEETLEJUICE_SUBMIT_LIMIT:-5}"
+      BEETLEJUICE_DAILY_SUBMIT_LIMIT: "${BEETLEJUICE_DAILY_SUBMIT_LIMIT:-30}"
+      # Read requests allowed per IP per minute.
+      BEETLEJUICE_RATE_LIMIT: "${BEETLEJUICE_RATE_LIMIT:-240}"
+      # How long an administrator's sign-in lasts, in days.
+      BEETLEJUICE_SESSION_TTL_DAYS: "${BEETLEJUICE_SESSION_TTL_DAYS:-30}"
+      # Set to "true" when a TLS-terminating proxy sits in front of this and you
+      # want session cookies marked Secure unconditionally.
+      BEETLEJUICE_SECURE_COOKIES: "${BEETLEJUICE_SECURE_COOKIES:-false}"
+
+    volumes:
+      # The SQLite database and uploaded screenshots. A named volume survives
+      # `docker compose down` and image upgrades; swap in a host path
+      # (e.g. ./data:/data) to keep them somewhere you can back up directly —
+      # the host directory must be writable by uid 1000.
+      - beetlejuice-data:/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:8080/api/health || exit 1"]
+      interval: 30s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
+
+  # Containerised dev environment: mounts the working tree and runs the Vite dev
+  # server alongside the API with hot reload, so no local Node install is needed.
+  # Only works from a full source checkout (it bind-mounts ".").
+  dev:
+    profiles: ["dev"]
+    image: node:24-alpine
+    working_dir: /app
+    command: sh -c "npm ci && npm run dev:docker"
+    init: true
+    environment:
+      BEETLEJUICE_DATA_DIR: /data
+    volumes:
+      - .:/app
+      # Named volumes keep container node_modules and dev data off the host tree.
+      - node_modules:/app/node_modules
+      - beetlejuice-dev-data:/data
+    ports:
+      - "5173:5173"   # Vite (the UI you open)
+      - "8080:8080"   # API, proxied by Vite
+
+volumes:
+  beetlejuice-data:
+  beetlejuice-dev-data:
+  node_modules:

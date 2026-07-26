@@ -1,0 +1,202 @@
+/* Design tokens and element defaults.
+ *
+ * Light and dark are both first-class: the palette is defined once in HSL-ish
+ * hex and re-declared under [data-theme="dark"], so no component needs to know
+ * which theme is active. The accent green is the one nod to the name — used
+ * sparingly, for the things you want someone to actually press. */
+
+:root {
+  --bg: #f7f8fa;
+  --surface: #ffffff;
+  --surface-2: #f2f4f7;
+  --surface-3: #e8ebf0;
+  --border: #e3e7ee;
+  --border-strong: #cdd4e0;
+
+  --text: #12151c;
+  --text-2: #545c6b;
+  --text-3: #838b99;
+
+  --accent: #12a150;
+  --accent-hover: #0e8442;
+  --accent-soft: #e6f6ec;
+  --accent-text: #0b6b36;
+  --on-accent: #ffffff;
+
+  --danger: #d6335a;
+  --danger-soft: #fdeaef;
+  --danger-text: #9f1239;
+
+  /* Report kinds. Amber reads as "attention" without the alarm of red, which
+   * matters when most reports are minor. */
+  --bug: #d97706;
+  --bug-soft: #fdf3e3;
+  --bug-text: #92590b;
+  --idea: #6d5ce7;
+  --idea-soft: #efedfd;
+  --idea-text: #4c3fc4;
+
+  /* Statuses. */
+  --st-new: #64748b;
+  --st-new-soft: #eef1f5;
+  --st-planned: #2563eb;
+  --st-planned-soft: #e8effd;
+  --st-progress: #d97706;
+  --st-progress-soft: #fdf3e3;
+  --st-done: #12a150;
+  --st-done-soft: #e6f6ec;
+  --st-declined: #8b93a1;
+  --st-declined-soft: #f0f2f5;
+
+  --radius: 10px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.05);
+  --shadow: 0 1px 3px rgb(16 24 40 / 0.08), 0 1px 2px rgb(16 24 40 / 0.04);
+  --shadow-lg: 0 12px 32px -8px rgb(16 24 40 / 0.16), 0 4px 8px -4px rgb(16 24 40 / 0.06);
+
+  --font: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+
+  --page: 68rem;
+  --page-narrow: 44rem;
+
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  --bg: #0d1017;
+  --surface: #151922;
+  --surface-2: #1c2129;
+  --surface-3: #262c37;
+  --border: #262c37;
+  --border-strong: #38404e;
+
+  --text: #eef1f6;
+  --text-2: #a2abba;
+  --text-3: #737d8d;
+
+  --accent: #2fc46e;
+  --accent-hover: #47d382;
+  --accent-soft: #14301f;
+  --accent-text: #6ee7a2;
+  --on-accent: #06210f;
+
+  --danger: #f2557a;
+  --danger-soft: #3a1520;
+  --danger-text: #fca5b8;
+
+  --bug: #f0a63c;
+  --bug-soft: #33240e;
+  --bug-text: #f7c67e;
+  --idea: #9b8cf5;
+  --idea-soft: #221d42;
+  --idea-text: #c3b8fb;
+
+  --st-new: #94a3b8;
+  --st-new-soft: #1e242e;
+  --st-planned: #60a5fa;
+  --st-planned-soft: #13233c;
+  --st-progress: #f0a63c;
+  --st-progress-soft: #33240e;
+  --st-done: #2fc46e;
+  --st-done-soft: #14301f;
+  --st-declined: #8b93a1;
+  --st-declined-soft: #1e232c;
+
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow: 0 1px 3px rgb(0 0 0 / 0.4), 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-lg: 0 16px 40px -12px rgb(0 0 0 / 0.6), 0 4px 8px -4px rgb(0 0 0 / 0.4);
+
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  line-height: 1.2;
+  letter-spacing: -0.018em;
+  font-weight: 650;
+}
+
+h1 {
+  font-size: 1.9rem;
+}
+h2 {
+  font-size: 1.3rem;
+}
+h3 {
+  font-size: 1.05rem;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+/* A single visible focus treatment everywhere, so keyboard users are never
+ * guessing. :focus-visible keeps it off mouse clicks. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
