@@ -26,6 +26,11 @@ jobs:
       - name: Typecheck and build
         run: npm run build
 
+      - name: Check the development proxy
+        # Production serves the UI and API on one origin, so a broken dev proxy
+        # is invisible to every other check here. See scripts/check-dev-proxy.mjs.
+        run: npm run check
+
       - name: Smoke-test the server
         # Boots the real server against a throwaway data directory and checks
         # that it migrates the schema and answers its own healthcheck.

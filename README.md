@@ -161,6 +161,12 @@ See [`.env.example`](.env.example) for the annotated version.
 | `BEETLEJUICE_SESSION_TTL_DAYS` | `30` | How long a sign-in lasts |
 | `BEETLEJUICE_SECURE_COOKIES` | `false` | Force the Secure cookie flag behind a TLS proxy |
 | `BEETLEJUICE_TRUST_PROXY` | `true` | Trust `X-Forwarded-*` for client IP and scheme |
+| `BEETLEJUICE_ALLOWED_ORIGINS` | — | Extra origins allowed to write, for a proxy that rewrites `Host` |
+
+> **Seeing "Cross-origin request refused" behind a reverse proxy?** Every write
+> must arrive with an `Origin` matching the `Host`. A proxy configured without
+> `proxy_set_header Host $host` breaks that match. Either fix the proxy, or name
+> the real origin in `BEETLEJUICE_ALLOWED_ORIGINS`.
 
 The rest — site title, tagline, thank-you message, whether the board is public,
 whether voting is on, whether names are shown, whether an email is required —

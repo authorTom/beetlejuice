@@ -11,6 +11,9 @@
     "moduleDetection": "force",
     "noEmit": true,
 
+    // vite.config.ts reads process.env to point the dev proxy at the API.
+    "types": ["node"],
+
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,

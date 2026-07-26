@@ -17,6 +17,7 @@
     "preview": "vite preview",
     "start": "node server/index.mjs",
     "typecheck": "tsc -b --force",
+    "check": "node scripts/check-dev-proxy.mjs",
     "set-password": "node server/set-password.mjs",
     "docker:build": "docker build -t beetlejuice .",
     "docker:up": "docker compose up -d"
@@ -26,6 +27,7 @@
     "multer": "^2.0.0"
   },
   "devDependencies": {
+    "@types/node": "^26.1.1",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
     "@vitejs/plugin-react": "^4.3.4",

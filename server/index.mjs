@@ -54,6 +54,17 @@ app.use((_req, res, next) => {
 
 app.use(attachUser)
 
+// Origins that may write even though they do not match the Host header. Needed
+// when something in front rewrites Host — a reverse proxy configured without
+// `proxy_set_header Host $host`, for instance. Comma-separated, full origins:
+//   BEETLEJUICE_ALLOWED_ORIGINS=https://feedback.example.com,http://192.168.1.10:8080
+const ALLOWED_ORIGINS = new Set(
+  (process.env.BEETLEJUICE_ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((value) => value.trim().replace(/\/$/, ''))
+    .filter(Boolean),
+)
+
 // A same-origin JSON API guarded by a SameSite=Lax cookie is already closed to
 // cross-site form posts, but not to a `fetch` from a page that has somehow been
 // allowed to run here. Requiring the browser-set Origin to match is a cheap
@@ -68,8 +79,8 @@ app.use('/api', (req, res, next) => {
   } catch {
     return res.status(403).json({ error: 'Bad origin.' })
   }
-  if (host !== req.get('host')) return res.status(403).json({ error: 'Cross-origin request refused.' })
-  next()
+  if (host === req.get('host') || ALLOWED_ORIGINS.has(origin.replace(/\/$/, ''))) return next()
+  return res.status(403).json({ error: 'Cross-origin request refused.' })
 })
 
 app.get('/api/health', (_req, res) => res.json({ ok: true, dataDir: DATA_DIR }))
