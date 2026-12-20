@@ -11,7 +11,7 @@ import { api, ApiError } from '../lib/api'
 import { STATUS_BLURB, STATUS_LABEL } from '../lib/labels'
 import { fullDate, timeAgo } from '../lib/format'
 import { useApp } from '../components/AppProvider'
-import { KindBadge, StatusBadge } from '../components/Badges'
+import { KindBadge } from '../components/Badges'
 import { ErrorNotice, Layout, Spinner } from '../components/Layout'
 import { VoteButton } from '../components/VoteButton'
 import type { Report, ReportEvent } from '../lib/types'
@@ -42,11 +42,11 @@ export function ReportDetail() {
     void load()
   }, [load])
 
-  if (loading) return <Layout><Spinner /></Layout>
+  if (loading) return <Layout narrow><Spinner /></Layout>
 
   if (error || !data) {
     return (
-      <Layout>
+      <Layout narrow>
         <main className="page narrow">
           <ErrorNotice message={error || 'Not found.'} onRetry={load} />
           <Link to="/" className="btn" style={{ marginTop: '1rem' }}>
@@ -58,44 +58,44 @@ export function ReportDetail() {
   }
 
   const { report, events } = data
+  const history = events.filter((event) => event.type !== 'created')
+
+  const head = (
+    <>
+      {report.project && (
+        <Link to={`/p/${report.project.slug}`} className="btn ghost small back">
+          <ArrowLeft size={15} /> {report.project.name}
+        </Link>
+      )}
+      <h1 className="detail-title">{report.title}</h1>
+      <p className="byline">
+        <KindBadge kind={report.kind} />
+        <span className="ref">#{report.ref}</span>
+        {settings.showReporterNames && report.reporterName && <span>by {report.reporterName}</span>}
+        <time dateTime={report.createdAt} title={fullDate(report.createdAt)}>
+          {timeAgo(report.createdAt)}
+        </time>
+      </p>
+    </>
+  )
 
   return (
-    <Layout>
+    <Layout head={head} narrow>
       <main className="page narrow">
-        {report.project && (
-          <Link to={`/p/${report.project.slug}`} className="btn ghost small" style={{ marginBottom: '1rem' }}>
-            <ArrowLeft size={14} /> {report.project.name}
-          </Link>
-        )}
-
-        <div className="detail-head">
-          <VoteButton reportId={report.id} votes={report.votes} voted={report.voted} disabled={!settings.voting} />
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <h1>{report.title}</h1>
-            <div className="row wrap" style={{ marginTop: '0.6rem' }}>
-              <KindBadge kind={report.kind} />
-              <StatusBadge status={report.status} />
-              <span className="ref">#{report.ref}</span>
-              <span className="dim">
-                {settings.showReporterNames && report.reporterName ? `by ${report.reporterName} · ` : ''}
-                <time dateTime={report.createdAt} title={fullDate(report.createdAt)}>
-                  {timeAgo(report.createdAt)}
-                </time>
-              </span>
-            </div>
-          </div>
-        </div>
-
         <div className="stack loose">
-          <div className={`notice ${report.status === 'done' ? 'success' : 'info'}`}>
-            <strong>{STATUS_LABEL[report.status]}</strong> — {STATUS_BLURB[report.status]}
-          </div>
+          <section className={`lift card status-strip ${report.status === 'done' ? 'is-done' : ''}`} aria-label="Status">
+            <div>
+              <div className="status-strip-name">{STATUS_LABEL[report.status]}</div>
+              <p className="status-strip-blurb">{STATUS_BLURB[report.status]}</p>
+            </div>
+            <VoteButton reportId={report.id} votes={report.votes} voted={report.voted} disabled={!settings.voting} />
+          </section>
 
           <section className="card card-pad">
             <p className="prose">{report.body}</p>
             {report.expected && (
               <>
-                <h3 style={{ margin: '1.25rem 0 0.35rem' }}>What they expected</h3>
+                <h3 className="prose-label">What they expected</h3>
                 <p className="prose muted">{report.expected}</p>
               </>
             )}
@@ -103,47 +103,53 @@ export function ReportDetail() {
 
           {report.attachments.length > 0 && (
             <section>
-              <h3 style={{ marginBottom: '0.6rem' }}>Screenshots</h3>
+              <h3 className="section-title">Screenshots</h3>
               <div className="shots">
                 {report.attachments.map((shot) => (
-                  <div className="shot" key={shot.id}>
-                    <img src={shot.url} alt={shot.filename} loading="lazy" onClick={() => setZoomed(shot.url)} />
-                  </div>
+                  <button type="button" className="shot" key={shot.id} onClick={() => setZoomed(shot.url)} aria-label={`Enlarge ${shot.filename}`}>
+                    <img src={shot.url} alt={shot.filename} loading="lazy" />
+                  </button>
                 ))}
               </div>
             </section>
           )}
 
           <section>
-            <h3 style={{ marginBottom: '0.9rem' }}>What has happened since</h3>
+            <h3 className="section-title">What has happened since</h3>
             <div className="timeline">
               <div className="timeline-item">
-                <div className="dim">
-                  Reported <time dateTime={report.createdAt}>{timeAgo(report.createdAt)}</time>
+                <div className="timeline-meta">
+                  <span>
+                    Reported <time dateTime={report.createdAt}>{timeAgo(report.createdAt)}</time>
+                  </span>
                 </div>
               </div>
 
-              {events
-                .filter((event) => event.type !== 'created')
-                .map((event) => (
-                  <div key={event.id} className={`timeline-item ${event.type === 'status' ? 'is-status' : ''}`}>
-                    <div className="dim">
+              {history.map((event) => (
+                <div key={event.id} className={`timeline-item ${event.type === 'status' ? 'is-status' : ''}`}>
+                  <div className="timeline-meta">
+                    <span>
                       {event.type === 'status' ? (
                         <>
                           Marked <strong>{STATUS_LABEL[event.toStatus as keyof typeof STATUS_LABEL] ?? event.toStatus}</strong>
                         </>
                       ) : (
                         <>Reply{event.author ? ` from ${event.author}` : ''}</>
-                      )}{' '}
-                      · <time dateTime={event.createdAt} title={fullDate(event.createdAt)}>{timeAgo(event.createdAt)}</time>
-                    </div>
-                    {event.body && <div className="timeline-body">{event.body}</div>}
+                      )}
+                    </span>
+                    <time dateTime={event.createdAt} title={fullDate(event.createdAt)}>
+                      {timeAgo(event.createdAt)}
+                    </time>
                   </div>
-                ))}
+                  {event.body && <div className="timeline-body">{event.body}</div>}
+                </div>
+              ))}
 
-              {events.filter((event) => event.type !== 'created').length === 0 && (
+              {history.length === 0 && (
                 <div className="timeline-item">
-                  <div className="dim">Nothing yet — it is waiting to be looked at.</div>
+                  <div className="timeline-meta">
+                    <span>Nothing yet. It is waiting to be looked at.</span>
+                  </div>
                 </div>
               )}
             </div>

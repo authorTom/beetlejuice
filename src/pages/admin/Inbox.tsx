@@ -77,25 +77,25 @@ export function Inbox() {
         <h1>Reports</h1>
         <div className="row">
           <a className="btn small" href="/api/admin/export" download>
-            <Download size={14} /> CSV
+            <Download size={15} aria-hidden="true" /> CSV
           </a>
           <a className="btn small" href="/api/admin/export?format=json" download>
-            <Download size={14} /> JSON
+            <Download size={15} aria-hidden="true" /> JSON
           </a>
         </div>
       </div>
 
       {overview && (
         <div className="stat-grid">
-          <button className="stat is-link" onClick={() => setFilter('status', 'open')}>
+          <button type="button" className="stat is-link" onClick={() => setFilter('status', 'open')}>
             <span className="stat-value">{STATUS_ORDER.filter((s) => s !== 'done' && s !== 'declined').reduce((sum, s) => sum + overview.byStatus[s], 0)}</span>
             <span className="stat-label">Open</span>
           </button>
-          <button className="stat is-link" onClick={() => setFilter('status', 'new')}>
+          <button type="button" className="stat is-link" onClick={() => setFilter('status', 'new')}>
             <span className="stat-value">{overview.byStatus.new}</span>
             <span className="stat-label">Needs a look</span>
           </button>
-          <button className="stat is-link" onClick={() => setFilter('status', 'in_progress')}>
+          <button type="button" className="stat is-link" onClick={() => setFilter('status', 'in_progress')}>
             <span className="stat-value">{overview.byStatus.in_progress}</span>
             <span className="stat-label">In progress</span>
           </button>
@@ -105,7 +105,7 @@ export function Inbox() {
           </div>
           <div className="stat">
             <span className="stat-value">
-              {overview.byKind.bug}<span className="dim" style={{ fontSize: '1rem' }}> / {overview.byKind.idea}</span>
+              {overview.byKind.bug}<span className="dim"> / {overview.byKind.idea}</span>
             </span>
             <span className="stat-label">Problems / ideas</span>
           </div>
@@ -113,7 +113,7 @@ export function Inbox() {
       )}
 
       <div className="toolbar">
-        <select className="select" style={{ width: 'auto' }} value={project} onChange={(event) => setFilter('project', event.target.value)} aria-label="Project">
+        <select className="select" value={project} onChange={(event) => setFilter('project', event.target.value)} aria-label="Project">
           <option value="all">All projects</option>
           {projects.map((item) => (
             <option key={item.id} value={item.slug}>
@@ -122,7 +122,7 @@ export function Inbox() {
           ))}
         </select>
 
-        <select className="select" style={{ width: 'auto' }} value={status} onChange={(event) => setFilter('status', event.target.value)} aria-label="Status">
+        <select className="select" value={status} onChange={(event) => setFilter('status', event.target.value)} aria-label="Status">
           <option value="open">Open</option>
           <option value="all">Any status</option>
           {STATUS_ORDER.map((value) => (
@@ -138,14 +138,14 @@ export function Inbox() {
             { value: 'bug', label: 'Problems' },
             { value: 'idea', label: 'Ideas' },
           ].map((option) => (
-            <button key={option.value} aria-pressed={kind === option.value} onClick={() => setFilter('kind', option.value)}>
+            <button key={option.value} type="button" aria-pressed={kind === option.value} onClick={() => setFilter('kind', option.value)}>
               {option.label}
             </button>
           ))}
         </div>
 
         <label className="search">
-          <Search size={15} />
+          <Search size={17} />
           <input
             type="search"
             placeholder="Search title, text, email, or #42…"
@@ -155,18 +155,20 @@ export function Inbox() {
           />
         </label>
 
-        <select className="select" style={{ width: 'auto' }} value={sort} onChange={(event) => setFilter('sort', event.target.value)} aria-label="Sort">
+        <select className="select" value={sort} onChange={(event) => setFilter('sort', event.target.value)} aria-label="Sort">
           <option value="new">Newest</option>
           <option value="top">Most votes</option>
           <option value="old">Oldest</option>
         </select>
 
         <button
-          className={`btn small ${hidden === 'only' ? 'primary' : 'ghost'}`}
+          type="button"
+          aria-pressed={hidden === 'only'}
+          className={`btn ${hidden === 'only' ? 'primary' : 'ghost'}`}
           onClick={() => setFilter('hidden', hidden === 'only' ? 'no' : 'only')}
           title="Reports you have hidden from the public board"
         >
-          <EyeOff size={14} /> Hidden{overview?.hidden ? ` (${overview.hidden})` : ''}
+          <EyeOff size={16} aria-hidden="true" /> Hidden{overview?.hidden ? ` (${overview.hidden})` : ''}
         </button>
       </div>
 
@@ -179,32 +181,30 @@ export function Inbox() {
           {params.get('q') ? 'Nothing matched that search.' : 'No reports match these filters.'}
         </EmptyState>
       ) : (
-        <div className="stack tight">
+        <div className="admin-list">
           {reports.map((report) => (
             <Link key={report.id} to={`/admin/reports/${report.id}`} className={`admin-row ${report.hidden ? 'is-hidden' : ''}`}>
-              <div style={{ minWidth: 44, textAlign: 'center' }}>
-                <div style={{ fontWeight: 680, fontVariantNumeric: 'tabular-nums' }}>{report.votes}</div>
-                <div className="dim" style={{ fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                  votes
-                </div>
+              <div className="admin-votes">
+                <strong>{report.votes}</strong>
+                <span>votes</span>
               </div>
 
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
-                  {report.pinned && <Pin size={12} style={{ display: 'inline', marginRight: 4, verticalAlign: -1 }} />}
-                  {report.hidden && <EyeOff size={12} style={{ display: 'inline', marginRight: 4, verticalAlign: -1 }} />}
+              <div style={{ minWidth: 0 }}>
+                <div className="admin-row-title">
+                  {report.pinned && <Pin size={14} className="pin-mark" aria-label="Pinned" />}
+                  {report.hidden && <EyeOff size={14} className="pin-mark" aria-label="Hidden" />}
                   {report.title}
                 </div>
-                <div className="row wrap dim" style={{ gap: '0.45rem', marginTop: '0.3rem', fontSize: '0.83rem' }}>
+                <div className="admin-row-meta">
                   <span className="ref">#{report.ref}</span>
                   {report.project && <ProjectChip project={report.project} />}
                   <span>{timeAgo(report.createdAt)}</span>
-                  {report.reporterEmail && <span>· {report.reporterEmail}</span>}
-                  {report.attachments.length > 0 && <span>· {report.attachments.length} image{report.attachments.length === 1 ? '' : 's'}</span>}
+                  {report.reporterEmail && <span>{report.reporterEmail}</span>}
+                  {report.attachments.length > 0 && <span>{report.attachments.length} image{report.attachments.length === 1 ? '' : 's'}</span>}
                 </div>
               </div>
 
-              <div className="row" style={{ gap: '0.4rem', flexShrink: 0 }}>
+              <div className="admin-row-badges">
                 <KindBadge kind={report.kind} withIcon={false} />
                 <StatusBadge status={report.status} />
               </div>

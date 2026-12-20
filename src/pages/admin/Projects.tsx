@@ -71,8 +71,8 @@ export function Projects() {
     <>
       <div className="page-title">
         <h1>Projects</h1>
-        <button className="btn primary" onClick={() => setEditing('new')}>
-          <Plus size={16} /> New project
+        <button type="button" className="btn primary" onClick={() => setEditing('new')}>
+          <Plus size={18} aria-hidden="true" /> New project
         </button>
       </div>
 
@@ -85,41 +85,47 @@ export function Projects() {
           Add one and people will be able to report against it straight away.
         </EmptyState>
       ) : (
-        <div className="stack tight">
+        <div className="admin-list">
           {projects.map((project) => (
             <div key={project.id} className={`project-row ${project.archived ? 'archived' : ''}`}>
-              <div className="swatch-lg" style={{ background: project.colour }}>
-                {project.emoji || ''}
+              <div className="project-tile" style={{ '--project-colour': project.colour } as React.CSSProperties} aria-hidden="true">
+                {project.emoji || project.name.charAt(0).toUpperCase()}
               </div>
 
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div className="row" style={{ gap: '0.5rem' }}>
+              <div style={{ minWidth: 0 }}>
+                <div className="row wrap" style={{ gap: 'var(--space-xs)' }}>
                   <strong>{project.name}</strong>
                   {project.archived && <span className="badge status-declined">Archived</span>}
                   {!project.acceptsBugs && <span className="badge status-new">No problems</span>}
                   {!project.acceptsIdeas && <span className="badge status-new">No ideas</span>}
                 </div>
-                <div className="dim" style={{ overflowWrap: 'anywhere' }}>
-                  /p/{project.slug}
-                  {project.description ? ` · ${project.description}` : ''}
+                <div className="project-row-meta">
+                  <span className="ref">/p/{project.slug}</span>
+                  {project.description && <span>{project.description}</span>}
                 </div>
-                <div className="dim">
-                  {project.openCount} open · {project.totalCount} total
+                <div className="project-row-meta">
+                  {project.openCount} open, {project.totalCount} total
                 </div>
               </div>
 
-              <div className="row" style={{ gap: '0.35rem', flexShrink: 0 }}>
-                <a className="btn small ghost" href={`/p/${project.slug}`} target="_blank" rel="noopener noreferrer" title="Open the public board">
-                  <ExternalLink size={14} />
+              <div className="project-row-actions">
+                <a className="icon-button" href={`/p/${project.slug}`} target="_blank" rel="noopener noreferrer" title="Open the public board" aria-label={`Open the public board for ${project.name}`}>
+                  <ExternalLink size={17} />
                 </a>
-                <button className="btn small" onClick={() => setEditing(project)}>
-                  <Pencil size={14} /> Edit
+                <button type="button" className="btn small" onClick={() => setEditing(project)}>
+                  <Pencil size={15} aria-hidden="true" /> Edit
                 </button>
-                <button className="btn small ghost" onClick={() => toggleArchive(project)} title={project.archived ? 'Make live again' : 'Hide from the public list'}>
-                  {project.archived ? <ArchiveRestore size={14} /> : <Archive size={14} />}
+                <button
+                  type="button"
+                  className="icon-button"
+                  onClick={() => toggleArchive(project)}
+                  title={project.archived ? 'Make live again' : 'Hide from the public list'}
+                  aria-label={project.archived ? `Make ${project.name} live again` : `Archive ${project.name}`}
+                >
+                  {project.archived ? <ArchiveRestore size={17} /> : <Archive size={17} />}
                 </button>
-                <button className="btn small ghost" onClick={() => setDeleting(project)} title="Delete">
-                  <Trash2 size={14} />
+                <button type="button" className="icon-button" onClick={() => setDeleting(project)} title="Delete" aria-label={`Delete ${project.name}`}>
+                  <Trash2 size={17} />
                 </button>
               </div>
             </div>
@@ -206,23 +212,23 @@ function ProjectDialog({
       onClose={onClose}
       footer={
         <>
-          <button className="btn ghost" onClick={onClose} disabled={busy}>
+          <button type="button" className="btn ghost" onClick={onClose} disabled={busy}>
             Cancel
           </button>
-          <button className="btn primary" onClick={save} disabled={busy}>
+          <button type="button" className="btn primary" onClick={save} disabled={busy}>
             {busy ? 'Saving…' : project ? 'Save changes' : 'Add project'}
           </button>
         </>
       }
     >
       <form className="stack" onSubmit={save}>
-        <div className="field">
+        <div className="field-group">
           <label htmlFor="p-name">Name</label>
           <input id="p-name" className="input" value={name} onChange={(event) => setName(event.target.value)} maxLength={80} autoFocus required />
         </div>
 
-        <div className="field">
-          <label htmlFor="p-desc">One-line description <span className="dim">(optional)</span></label>
+        <div className="field-group">
+          <label htmlFor="p-desc">One-line description <span className="optional">(optional)</span></label>
           <input
             id="p-desc"
             className="input"
@@ -233,8 +239,8 @@ function ProjectDialog({
           />
         </div>
 
-        <div className="field">
-          <label htmlFor="p-repo">Repository link <span className="dim">(optional)</span></label>
+        <div className="field-group">
+          <label htmlFor="p-repo">Repository link <span className="optional">(optional)</span></label>
           <input
             id="p-repo"
             className="input"
@@ -245,20 +251,19 @@ function ProjectDialog({
           />
         </div>
 
-        <div className="row" style={{ gap: '1rem', alignItems: 'flex-start' }}>
-          <div className="field" style={{ width: '6rem' }}>
+        <div className="row" style={{ gap: 'var(--space-lg)', alignItems: 'flex-start' }}>
+          <div className="field-group" style={{ width: '6rem' }}>
             <label htmlFor="p-emoji">Icon</label>
             <input
               id="p-emoji"
               className="input"
               value={emoji}
               onChange={(event) => setEmoji(event.target.value)}
-              placeholder="📦"
               maxLength={8}
-              style={{ textAlign: 'center', fontSize: '1.2rem' }}
+              style={{ textAlign: 'center', fontSize: 'var(--text-xl)' }}
             />
           </div>
-          <div className="field" style={{ flex: 1 }}>
+          <div className="field-group" style={{ flex: 1 }}>
             <span className="label">Colour</span>
             <div className="colour-picker">
               {PALETTE.map((value) => (

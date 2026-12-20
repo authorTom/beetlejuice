@@ -43,13 +43,14 @@ export function VoteButton({ reportId, votes, voted, disabled }: Props) {
 
   return (
     <button
+      type="button"
       className="vote"
       onClick={toggle}
       aria-pressed={state.voted}
       disabled={disabled}
       title={disabled ? 'Voting is turned off' : state.voted ? 'Remove your vote' : 'I want this too'}
     >
-      <ChevronUp size={16} strokeWidth={2.75} />
+      <ChevronUp size={17} strokeWidth={2.5} aria-hidden="true" />
       <span className="vote-count">{state.votes}</span>
       <span className="vote-label">{state.votes === 1 ? 'vote' : 'votes'}</span>
     </button>

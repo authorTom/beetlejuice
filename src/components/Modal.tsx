@@ -31,18 +31,14 @@ export function Modal({ title, onClose, children, footer, wide }: Props) {
   return (
     <div className="backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <div className={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
-        <div className="row between" style={{ marginBottom: '1rem' }}>
+        <div className="modal-head">
           <h2>{title}</h2>
-          <button className="icon-button" onClick={onClose} aria-label="Close">
-            <X size={18} />
+          <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
+            <X size={20} />
           </button>
         </div>
         {children}
-        {footer && (
-          <div className="row" style={{ justifyContent: 'flex-end', marginTop: '1.25rem' }}>
-            {footer}
-          </div>
-        )}
+        {footer && <div className="modal-foot">{footer}</div>}
       </div>
     </div>
   )
@@ -70,10 +66,10 @@ export function Confirm({
       onClose={onClose}
       footer={
         <>
-          <button className="btn ghost" onClick={onClose} disabled={busy}>
+          <button type="button" className="btn ghost" onClick={onClose} disabled={busy}>
             Cancel
           </button>
-          <button className="btn danger" onClick={onConfirm} disabled={busy}>
+          <button type="button" className="btn danger" onClick={onConfirm} disabled={busy}>
             {busy ? 'Working…' : confirmLabel}
           </button>
         </>

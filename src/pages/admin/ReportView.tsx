@@ -102,43 +102,38 @@ export function ReportView() {
 
   return (
     <>
-      <Link to="/admin" className="btn ghost small" style={{ marginBottom: '1rem' }}>
-        <ArrowLeft size={14} /> All reports
+      <Link to="/admin" className="btn ghost small back" style={{ marginBottom: 'var(--space-md)' }}>
+        <ArrowLeft size={15} /> All reports
       </Link>
 
       <div className="triage">
         <div className="stack loose">
           <div>
-            <div className="row wrap" style={{ marginBottom: '0.6rem' }}>
+            <h1 className="triage-title" style={{ marginTop: 0 }}>{report.title}</h1>
+            <p className="triage-meta">
+              <span>{report.reporterName || 'Anonymous'}</span>
+              {report.reporterEmail && (
+                <a href={`mailto:${report.reporterEmail}?subject=${encodeURIComponent(`Re: ${report.title} (#${report.ref})`)}`}>
+                  {report.reporterEmail}
+                </a>
+              )}
+              <time dateTime={report.createdAt} title={fullDate(report.createdAt)}>{timeAgo(report.createdAt)}</time>
+              <span>{report.votes} vote{report.votes === 1 ? '' : 's'}</span>
+            </p>
+            <div className="badge-row" style={{ marginTop: 'var(--space-md)' }}>
               <KindBadge kind={report.kind} />
               <StatusBadge status={report.status} />
               {report.project && <ProjectChip project={report.project} />}
               <span className="ref">#{report.ref}</span>
               {report.hidden && <span className="badge status-declined">Hidden</span>}
             </div>
-            <h1 style={{ fontSize: '1.5rem', overflowWrap: 'anywhere' }}>{report.title}</h1>
-            <p className="dim" style={{ marginTop: '0.4rem' }}>
-              {report.reporterName || 'Anonymous'}
-              {report.reporterEmail && (
-                <>
-                  {' · '}
-                  <a href={`mailto:${report.reporterEmail}?subject=${encodeURIComponent(`Re: ${report.title} (#${report.ref})`)}`}>
-                    {report.reporterEmail}
-                  </a>
-                </>
-              )}
-              {' · '}
-              <time dateTime={report.createdAt} title={fullDate(report.createdAt)}>{timeAgo(report.createdAt)}</time>
-              {' · '}
-              <span>{report.votes} vote{report.votes === 1 ? '' : 's'}</span>
-            </p>
           </div>
 
           <section className="card card-pad">
             <p className="prose">{report.body}</p>
             {report.expected && (
               <>
-                <h3 style={{ margin: '1.25rem 0 0.35rem' }}>Expected</h3>
+                <h3 className="prose-label">Expected</h3>
                 <p className="prose muted">{report.expected}</p>
               </>
             )}
@@ -146,22 +141,24 @@ export function ReportView() {
 
           {report.attachments.length > 0 && (
             <section>
-              <h3 style={{ marginBottom: '0.6rem' }}>Screenshots</h3>
+              <h3 className="section-title">Screenshots</h3>
               <div className="shots">
                 {report.attachments.map((shot) => (
-                  <div className="shot" key={shot.id}>
-                    <img src={shot.url} alt={shot.filename} loading="lazy" onClick={() => setZoomed(shot.url)} />
-                  </div>
+                  <button type="button" className="shot" key={shot.id} onClick={() => setZoomed(shot.url)} aria-label={`Enlarge ${shot.filename}`}>
+                    <img src={shot.url} alt={shot.filename} loading="lazy" />
+                  </button>
                 ))}
               </div>
             </section>
           )}
 
           <section>
-            <h3 style={{ marginBottom: '0.9rem' }}>History</h3>
+            <h3 className="section-title">History</h3>
             <div className="timeline">
               <div className="timeline-item">
-                <div className="dim">Reported {timeAgo(report.createdAt)}</div>
+                <div className="timeline-meta">
+                  <span>Reported {timeAgo(report.createdAt)}</span>
+                </div>
               </div>
               {events
                 .filter((event) => event.type !== 'created')
@@ -170,17 +167,20 @@ export function ReportView() {
                     key={event.id}
                     className={`timeline-item ${event.type === 'status' ? 'is-status' : ''} ${event.visibility === 'private' ? 'is-private' : ''}`}
                   >
-                    <div className="dim">
-                      {event.type === 'status' ? (
-                        <>
-                          Marked <strong>{STATUS_LABEL[event.toStatus as Status] ?? event.toStatus}</strong>
-                        </>
-                      ) : event.visibility === 'private' ? (
-                        'Private note'
-                      ) : (
-                        'Public reply'
-                      )}
-                      {event.author ? ` · ${event.author}` : ''} · {timeAgo(event.createdAt)}
+                    <div className="timeline-meta">
+                      <span>
+                        {event.type === 'status' ? (
+                          <>
+                            Marked <strong>{STATUS_LABEL[event.toStatus as Status] ?? event.toStatus}</strong>
+                          </>
+                        ) : event.visibility === 'private' ? (
+                          'Private note'
+                        ) : (
+                          'Public reply'
+                        )}
+                      </span>
+                      {event.author && <span>{event.author}</span>}
+                      <span>{timeAgo(event.createdAt)}</span>
                     </div>
                     {event.body && <div className="timeline-body">{event.body}</div>}
                   </div>
@@ -189,9 +189,9 @@ export function ReportView() {
           </section>
 
           <section className="card card-pad stack">
-            <div className="field">
+            <div className="field-group">
               <label htmlFor="reply">{replyPrivate ? 'Private note' : 'Reply to the reporter'}</label>
-              <p className="hint">
+              <p className="hint" id="reply-hint">
                 {replyPrivate
                   ? 'Only you will see this. Useful for what you found while investigating.'
                   : 'This appears on the public report page. Write it for the person who sent it, not for a developer.'}
@@ -199,19 +199,19 @@ export function ReportView() {
               <textarea
                 id="reply"
                 className="textarea"
-                style={{ minHeight: 88 }}
+                aria-describedby="reply-hint"
                 value={reply}
                 onChange={(event) => setReply(event.target.value)}
                 placeholder={replyPrivate ? 'Caused by the cache not clearing on save.' : 'Thanks — we found the cause and it will be fixed in the next update.'}
               />
             </div>
-            <div className="row between">
-              <label className="row" style={{ gap: '0.45rem', cursor: 'pointer', fontSize: '0.9rem' }}>
-                <input type="checkbox" checked={replyPrivate} onChange={(event) => setReplyPrivate(event.target.checked)} style={{ accentColor: 'var(--accent)' }} />
+            <div className="row between wrap">
+              <label className="inline-check">
+                <input type="checkbox" checked={replyPrivate} onChange={(event) => setReplyPrivate(event.target.checked)} />
                 Keep this private
               </label>
-              <button className="btn primary" onClick={sendReply} disabled={busy || !reply.trim()}>
-                <Send size={15} /> {replyPrivate ? 'Save note' : 'Post reply'}
+              <button type="button" className="btn primary" onClick={sendReply} disabled={busy || !reply.trim()}>
+                <Send size={16} aria-hidden="true" /> {replyPrivate ? 'Save note' : 'Post reply'}
               </button>
             </div>
           </section>
@@ -221,8 +221,9 @@ export function ReportView() {
         <aside className="stack">
           <div className="side-card stack">
             <div>
-              <h3>Status</h3>
+              <h3 id="side-status">Status</h3>
               <select
+                aria-labelledby="side-status"
                 className="select"
                 value={report.status}
                 onChange={(event) => patch({ status: event.target.value as Status, statusNote }, 'Status updated')}
@@ -236,7 +237,7 @@ export function ReportView() {
               </select>
               <textarea
                 className="textarea"
-                style={{ minHeight: 62, marginTop: '0.5rem', fontSize: '0.9rem' }}
+                aria-label="Note to go with the status change"
                 value={statusNote}
                 onChange={(event) => setStatusNote(event.target.value)}
                 placeholder="Optional note, shown with the change…"
@@ -244,8 +245,9 @@ export function ReportView() {
             </div>
 
             <div>
-              <h3>Project</h3>
+              <h3 id="side-project">Project</h3>
               <select
+                aria-labelledby="side-project"
                 className="select"
                 value={report.projectId}
                 onChange={(event) => patch({ projectId: event.target.value }, 'Moved')}
@@ -260,8 +262,8 @@ export function ReportView() {
             </div>
 
             <div>
-              <h3>Type</h3>
-              <select className="select" value={report.kind} onChange={(event) => patch({ kind: event.target.value }, 'Type changed')} disabled={busy}>
+              <h3 id="side-type">Type</h3>
+              <select aria-labelledby="side-type" className="select" value={report.kind} onChange={(event) => patch({ kind: event.target.value }, 'Type changed')} disabled={busy}>
                 <option value="bug">Problem</option>
                 <option value="idea">Idea</option>
               </select>
@@ -270,19 +272,19 @@ export function ReportView() {
 
           <div className="side-card stack tight">
             <h3>Actions</h3>
-            <button className="btn small block" onClick={() => patch({ pinned: !report.pinned }, report.pinned ? 'Unpinned' : 'Pinned to the top')} disabled={busy}>
-              {report.pinned ? <PinOff size={14} /> : <Pin size={14} />}
+            <button type="button" className="btn block" onClick={() => patch({ pinned: !report.pinned }, report.pinned ? 'Unpinned' : 'Pinned to the top')} disabled={busy}>
+              {report.pinned ? <PinOff size={16} aria-hidden="true" /> : <Pin size={16} aria-hidden="true" />}
               {report.pinned ? 'Unpin' : 'Pin to the top'}
             </button>
-            <button className="btn small block" onClick={() => patch({ hidden: !report.hidden }, report.hidden ? 'Back on the board' : 'Hidden from the board')} disabled={busy}>
-              {report.hidden ? <Eye size={14} /> : <EyeOff size={14} />}
+            <button type="button" className="btn block" onClick={() => patch({ hidden: !report.hidden }, report.hidden ? 'Back on the board' : 'Hidden from the board')} disabled={busy}>
+              {report.hidden ? <Eye size={16} aria-hidden="true" /> : <EyeOff size={16} aria-hidden="true" />}
               {report.hidden ? 'Show publicly' : 'Hide from board'}
             </button>
-            <a className="btn small block" href={`/r/${report.ref}`} target="_blank" rel="noopener noreferrer">
-              <ExternalLink size={14} /> View public page
+            <a className="btn block" href={`/r/${report.ref}`} target="_blank" rel="noopener noreferrer">
+              <ExternalLink size={16} aria-hidden="true" /> View public page
             </a>
-            <button className="btn small block danger" onClick={() => setConfirmDelete(true)} disabled={busy}>
-              <Trash2 size={14} /> Delete
+            <button type="button" className="btn block ghost danger-ghost" onClick={() => setConfirmDelete(true)} disabled={busy}>
+              <Trash2 size={16} aria-hidden="true" /> Delete
             </button>
           </div>
 
@@ -312,7 +314,7 @@ export function ReportView() {
               {report.clientInfo.url && (
                 <>
                   <dt>Page</dt>
-                  <dd style={{ fontSize: '0.8rem' }}>{report.clientInfo.url}</dd>
+                  <dd className="small">{report.clientInfo.url}</dd>
                 </>
               )}
               <dt>Sent</dt>
@@ -327,7 +329,7 @@ export function ReportView() {
           title="Delete this report?"
           message={
             <>
-              <strong>#{report.ref} — {report.title}</strong> and its screenshots will be removed permanently. If you only want it off
+              <strong>#{report.ref}: {report.title}</strong> and its screenshots will be removed permanently. If you only want it off
               the public board, hide it instead.
             </>
           }

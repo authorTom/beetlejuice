@@ -22,7 +22,7 @@ export function ReportCard({ report, voting, showProject, showNames = true }: Pr
 
       <div className="report-main">
         <span className="report-title">
-          {report.pinned && <Pin size={13} style={{ display: 'inline', marginRight: 4, verticalAlign: -1 }} />}
+          {report.pinned && <Pin size={15} className="pin-mark" aria-label="Pinned" />}
           {report.title}
         </span>
         {report.body && <p className="report-excerpt">{report.body}</p>}
@@ -32,17 +32,11 @@ export function ReportCard({ report, voting, showProject, showNames = true }: Pr
           <StatusBadge status={report.status} />
           {showProject && report.project && <ProjectChip project={report.project} />}
           <span className="ref">#{report.ref}</span>
-          <span>·</span>
           <span>{timeAgo(report.createdAt)}</span>
-          {showNames && report.reporterName && (
-            <>
-              <span>·</span>
-              <span>by {report.reporterName}</span>
-            </>
-          )}
+          {showNames && report.reporterName && <span>by {report.reporterName}</span>}
           {report.attachments.length > 0 && (
-            <span className="row" style={{ gap: '0.2rem' }}>
-              <ImageIcon size={13} />
+            <span className="meta-icon" title={`${report.attachments.length} screenshot${report.attachments.length === 1 ? '' : 's'}`}>
+              <ImageIcon size={14} aria-hidden="true" />
               {report.attachments.length}
             </span>
           )}
@@ -57,14 +51,13 @@ export function SimilarRow({ report }: { report: Report }) {
   return (
     <div className="similar-item">
       <div style={{ flex: 1, minWidth: 0 }}>
-        <Link to={`/r/${report.ref}`} style={{ fontWeight: 550 }}>
+        <Link to={`/r/${report.ref}`} className="similar-title">
           {report.title}
         </Link>
-        <div className="dim row" style={{ gap: '0.4rem' }}>
+        <div className="report-meta" style={{ marginTop: 6 }}>
           <StatusBadge status={report.status} />
-          <span>
-            <MessageSquare size={11} style={{ display: 'inline', verticalAlign: -1 }} /> {report.votes} vote
-            {report.votes === 1 ? '' : 's'}
+          <span className="meta-icon">
+            <MessageSquare size={13} aria-hidden="true" /> {report.votes} vote{report.votes === 1 ? '' : 's'}
           </span>
         </div>
       </div>
