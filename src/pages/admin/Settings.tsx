@@ -58,27 +58,27 @@ export function Settings() {
     <>
       <div className="page-title">
         <h1>Settings</h1>
-        <button className="btn primary" onClick={save} disabled={busy}>
-          <Save size={15} /> {busy ? 'Saving…' : 'Save changes'}
+        <button type="button" className="btn primary" onClick={save} disabled={busy}>
+          <Save size={16} aria-hidden="true" /> {busy ? 'Saving…' : 'Save changes'}
         </button>
       </div>
 
-      <div className="stack loose" style={{ maxWidth: '38rem' }}>
+      <div className="stack loose settings">
         <section className="card card-pad stack">
           <h2>How the front page reads</h2>
 
-          <div className="field">
+          <div className="field-group">
             <label htmlFor="s-title">Title</label>
             <input id="s-title" className="input" value={form.siteTitle} onChange={(event) => update('siteTitle', event.target.value)} maxLength={80} />
           </div>
 
-          <div className="field">
+          <div className="field-group">
             <label htmlFor="s-tagline">Tagline</label>
             <p className="hint">The line under the title. Say what you want people to do.</p>
             <input id="s-tagline" className="input" value={form.tagline} onChange={(event) => update('tagline', event.target.value)} maxLength={200} />
           </div>
 
-          <div className="field">
+          <div className="field-group">
             <label htmlFor="s-thanks">Thank-you message</label>
             <p className="hint">Shown once a report has been sent.</p>
             <textarea
@@ -110,7 +110,7 @@ export function Settings() {
             <input type="checkbox" checked={form.voting} onChange={(event) => update('voting', event.target.checked)} />
             <span className="checkbox-text">
               <strong>Let people vote</strong>
-              <span className="dim">A "me too" button on each report, so you can see what matters most.</span>
+              <span className="dim">A “me too” button on each report, so you can see what matters most.</span>
             </span>
           </label>
 
@@ -155,7 +155,7 @@ function PasswordSection() {
       await api.changePassword({ currentPassword, newPassword })
       setCurrent('')
       setNext('')
-      toast('Password changed — other sessions were signed out')
+      toast('Password changed. Other sessions were signed out')
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not change your password.')
     } finally {
@@ -165,13 +165,13 @@ function PasswordSection() {
 
   return (
     <section className="card card-pad">
-      <h2 style={{ marginBottom: '0.25rem' }}>Your password</h2>
-      <p className="dim" style={{ marginBottom: '1rem' }}>
+      <h2>Your password</h2>
+      <p className="dim" style={{ marginBottom: 'var(--space-lg)' }}>
         Changing it signs out every other session.
       </p>
 
       <form className="stack" onSubmit={submit}>
-        <div className="field">
+        <div className="field-group">
           <label htmlFor="pw-current">Current password</label>
           <input
             id="pw-current"
@@ -183,7 +183,7 @@ function PasswordSection() {
             required
           />
         </div>
-        <div className="field">
+        <div className="field-group">
           <label htmlFor="pw-new">New password</label>
           <input
             id="pw-new"

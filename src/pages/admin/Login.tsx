@@ -2,10 +2,9 @@
 // administrator. The two are one screen because they are never both available.
 
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { api, ApiError } from '../../lib/api'
 import { useAuth } from '../../components/AdminLayout'
-import { Logo, ThemeToggle } from '../../components/Layout'
+import { Header } from '../../components/Layout'
 
 export function Login() {
   const { firstRun, setUser } = useAuth()
@@ -31,39 +30,26 @@ export function Login() {
 
   return (
     <div className="shell">
-      <header className="header">
-        <div className="header-inner">
-          <Link to="/" className="brand">
-            <span className="brand-mark">
-              <Logo />
-            </span>
-            <span className="brand-name">Beetlejuice</span>
-          </Link>
-          <div className="spacer" />
-          <ThemeToggle />
-        </div>
-      </header>
+      <Header title="Beetlejuice" />
 
       <div className="auth-wrap">
         <div className="auth-card">
-          <h1 style={{ fontSize: '1.4rem', marginBottom: '0.35rem' }}>
-            {firstRun ? 'Set up your instance' : 'Administrator sign-in'}
-          </h1>
-          <p className="dim" style={{ marginBottom: '1.25rem' }}>
+          <h1>{firstRun ? 'Set up your instance' : 'Administrator sign-in'}</h1>
+          <p className="intro">
             {firstRun
-              ? 'Nobody has claimed this instance yet. The account you create here is the administrator — do it before the address is shared with anyone.'
+              ? 'Nobody has claimed this instance yet. The account you create here is the administrator, so do it before the address is shared with anyone.'
               : 'Only the administrator signs in. Everyone else just reports.'}
           </p>
 
           <form className="stack" onSubmit={submit}>
             {firstRun && (
-              <div className="field">
+              <div className="field-group">
                 <label htmlFor="name">Your name</label>
                 <input id="name" className="input" value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" />
               </div>
             )}
 
-            <div className="field">
+            <div className="field-group">
               <label htmlFor="email">Email</label>
               <input
                 id="email"
@@ -77,7 +63,7 @@ export function Login() {
               />
             </div>
 
-            <div className="field">
+            <div className="field-group">
               <label htmlFor="password">Password</label>
               <input
                 id="password"
@@ -91,9 +77,9 @@ export function Login() {
               {firstRun && <p className="hint">At least 10 characters. A short phrase you will remember beats a short password.</p>}
             </div>
 
-            {error && <div className="notice error">{error}</div>}
+            {error && <div className="notice error" role="alert">{error}</div>}
 
-            <button type="submit" className="btn primary block" disabled={busy}>
+            <button type="submit" className="btn primary block big" disabled={busy}>
               {busy ? 'Working…' : firstRun ? 'Create administrator' : 'Sign in'}
             </button>
           </form>

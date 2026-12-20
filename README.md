@@ -15,7 +15,7 @@ third-party account, no per-response pricing, no data leaving your server.
 
 | Pick a project | The report form |
 | --- | --- |
-| ![A landing page listing three projects as cards with coloured spines](docs/screenshots/home.png) | ![A form asking what is wrong, what happened, and for a screenshot](docs/screenshots/form.png) |
+| ![A landing page listing three projects, each with its icon, description and count of open reports](docs/screenshots/home.png) | ![A form asking what is wrong, what happened, and for a screenshot](docs/screenshots/form.png) |
 | **Your log of everything** | **Triage one report** |
 | ![An admin log with counters across the top and one row per report](docs/screenshots/admin-log.png) | ![A report showing status controls, a reply box and the reporter's browser details](docs/screenshots/admin-triage.png) |
 

@@ -138,7 +138,7 @@ export function Submit() {
 
   if (!project) {
     return (
-      <Layout>
+      <Layout narrow>
         <main className="page narrow">
           <div className="notice error">That project does not exist.</div>
           <Link to="/" className="btn" style={{ marginTop: '1rem' }}>
@@ -150,30 +150,35 @@ export function Submit() {
   }
 
   if (done) {
+    const head = (
+      <>
+        <div className="thanks-mark">
+          <CheckCircle2 size={34} aria-hidden="true" />
+        </div>
+        <h1>Sent</h1>
+        <p className="lead">{settings.thanksMessage}</p>
+      </>
+    )
     return (
-      <Layout>
+      <Layout head={head} narrow>
         <main className="page narrow">
-          <div className="thanks">
-            <div className="thanks-mark">
-              <CheckCircle2 size={34} />
-            </div>
-            <h1>Sent</h1>
-            <p className="lead" style={{ marginTop: '0.5rem' }}>
-              {settings.thanksMessage}
-            </p>
+          <div className="lift card card-pad thanks-card">
             {done.ref > 0 && (
-              <>
+              <div>
                 <div className="thanks-ref">#{done.ref}</div>
-                <p className="dim">Quote that number if you get in touch about it.</p>
-              </>
+                <p className="muted" style={{ marginTop: 'var(--space-xs)' }}>
+                  Quote that number if you get in touch about it.
+                </p>
+              </div>
             )}
-            <div className="row" style={{ justifyContent: 'center', marginTop: '1.75rem' }}>
+            <div className="row wrap">
               {settings.publicBoard && done.ref > 0 && (
                 <Link className="btn primary" to={`/r/${done.ref}`}>
                   See your report
                 </Link>
               )}
               <button
+                type="button"
                 className="btn"
                 onClick={() => {
                   // A fresh form rather than a reload: someone reporting one
@@ -200,40 +205,41 @@ export function Submit() {
 
   const bothKinds = project.acceptsBugs && project.acceptsIdeas
 
-  return (
-    <Layout>
-      <main className="page narrow">
-        <button className="btn ghost small" onClick={() => navigate(-1)} style={{ marginBottom: '1rem' }}>
-          <ArrowLeft size={14} /> Back
-        </button>
-
-        <div className="form-head">
-          {bothKinds && (
-            <div className="kind-switch">
-              {(['bug', 'idea'] as Kind[]).map((option) => {
-                const Icon = option === 'bug' ? Bug : Lightbulb
-                return (
-                  <button
-                    key={option}
-                    type="button"
-                    className={`btn small ${kind === option ? 'primary' : ''}`}
-                    onClick={() => setKind(option)}
-                    aria-pressed={kind === option}
-                  >
-                    <Icon size={14} /> {KIND_LABEL[option]}
-                  </button>
-                )
-              })}
-            </div>
-          )}
-          <h1>{KIND_HEADING[kind]}</h1>
-          <p className="lead" style={{ marginTop: '0.4rem' }}>
-            About <strong>{project.name}</strong>. Plain English is perfect — you do not need to know any technical terms.
-          </p>
+  const head = (
+    <>
+      <button type="button" className="btn ghost small back" onClick={() => navigate(-1)}>
+        <ArrowLeft size={15} /> Back
+      </button>
+      {bothKinds && (
+        <div className="kind-switch" role="group" aria-label="What kind of report">
+          {(['bug', 'idea'] as Kind[]).map((option) => {
+            const Icon = option === 'bug' ? Bug : Lightbulb
+            return (
+              <button
+                key={option}
+                type="button"
+                className="btn small"
+                onClick={() => setKind(option)}
+                aria-pressed={kind === option}
+              >
+                <Icon size={15} aria-hidden="true" /> {KIND_LABEL[option]}
+              </button>
+            )
+          })}
         </div>
+      )}
+      <h1>{KIND_HEADING[kind]}</h1>
+      <p className="lead">
+        About <strong>{project.name}</strong>. Plain English is perfect: you do not need to know any technical terms.
+      </p>
+    </>
+  )
 
-        <form className="stack loose" onSubmit={submit} noValidate>
-          <div className="field">
+  return (
+    <Layout head={head} narrow>
+      <main className="page narrow">
+        <form className="lift card form-panel stack loose" onSubmit={submit} noValidate>
+          <div className="field-group">
             <label htmlFor="title">In a few words, what is it?</label>
             <input
               id="title"
@@ -249,9 +255,9 @@ export function Submit() {
 
           {similar.length > 0 && (
             <div className="similar">
-              <strong style={{ fontSize: '0.94rem' }}>Is it one of these?</strong>
-              <p className="dim" style={{ marginBottom: '0.4rem' }}>
-                If so, vote for it instead — that tells us more than a second report.
+              <div className="similar-head">Is it one of these?</div>
+              <p className="muted" style={{ marginBottom: 'var(--space-2xs)' }}>
+                If so, vote for it instead. That tells us more than a second report.
               </p>
               {similar.map((report) => (
                 <SimilarRow key={report.id} report={report} />
@@ -259,9 +265,9 @@ export function Submit() {
             </div>
           )}
 
-          <div className="field">
+          <div className="field-group">
             <label htmlFor="body">{kind === 'bug' ? 'What happened?' : 'Tell us more'}</label>
-            <p className="hint">
+            <p className="hint" id="body-hint">
               {kind === 'bug'
                 ? 'What were you doing at the time, and what went wrong? If you can, list the steps so we can try it ourselves.'
                 : 'What would it do, and what would it help you get done?'}
@@ -269,6 +275,7 @@ export function Submit() {
             <textarea
               id="body"
               className="textarea"
+              aria-describedby="body-hint"
               value={body}
               onChange={(event) => setBody(event.target.value)}
               placeholder={
@@ -282,12 +289,14 @@ export function Submit() {
           </div>
 
           {kind === 'bug' && (
-            <div className="field">
-              <label htmlFor="expected">What did you expect to happen? <span className="dim">(optional)</span></label>
+            <div className="field-group">
+              <label htmlFor="expected">
+                What did you expect to happen? <span className="optional">(optional)</span>
+              </label>
               <textarea
                 id="expected"
-                className="textarea"
-                style={{ minHeight: 72 }}
+                  className="textarea"
+                style={{ minHeight: 88 }}
                 value={expected}
                 onChange={(event) => setExpected(event.target.value)}
                 placeholder="I expected it to save and take me back to the list."
@@ -296,9 +305,9 @@ export function Submit() {
             </div>
           )}
 
-          <div className="field">
+          <div className="field-group">
             <span className="label">
-              Add a picture <span className="dim">(optional, but it helps a lot)</span>
+              Add a picture <span className="optional">(optional, but it helps a lot)</span>
             </span>
             <p className="hint">Take a screenshot and drag it here, or paste it with Ctrl+V / ⌘V.</p>
             <div
@@ -318,8 +327,8 @@ export function Submit() {
               tabIndex={0}
               onKeyDown={(event) => (event.key === 'Enter' || event.key === ' ') && fileInput.current?.click()}
             >
-              <ImagePlus size={22} style={{ margin: '0 auto 0.4rem' }} />
-              <div style={{ fontWeight: 550 }}>Choose an image</div>
+              <ImagePlus size={24} aria-hidden="true" />
+              <div className="dropzone-title">Choose an image</div>
               <div className="dim">
                 Up to {limits.maxFiles}, {limits.maxMb} MB each
               </div>
@@ -349,7 +358,7 @@ export function Submit() {
                       }}
                       aria-label={`Remove ${shot.file.name}`}
                     >
-                      <X size={12} />
+                      <X size={14} />
                     </button>
                   </div>
                 ))}
@@ -357,17 +366,20 @@ export function Submit() {
             )}
           </div>
 
-          <div className="row wrap" style={{ gap: '1rem', alignItems: 'flex-start' }}>
-            <div className="field" style={{ flex: 1, minWidth: 180 }}>
-              <label htmlFor="name">Your name <span className="dim">(optional)</span></label>
+          <div className="form-row">
+            <div className="field-group">
+              <label htmlFor="name">
+                Your name <span className="optional">(optional)</span>
+              </label>
               <input id="name" className="input" value={name} onChange={(event) => setName(event.target.value)} maxLength={80} autoComplete="name" />
             </div>
-            <div className="field" style={{ flex: 1, minWidth: 180 }}>
-              <label htmlFor="email">Email {settings.requireEmail ? '' : <span className="dim">(optional)</span>}</label>
+            <div className="field-group">
+              <label htmlFor="email">Email {settings.requireEmail ? '' : <span className="optional">(optional)</span>}</label>
               <input
                 id="email"
-                type="email"
+                  type="email"
                 className="input"
+                aria-describedby="email-hint"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 placeholder="you@example.com"
@@ -375,7 +387,9 @@ export function Submit() {
                 autoComplete="email"
                 required={settings.requireEmail}
               />
-              <p className="hint">Only used to ask a follow-up question.</p>
+              <p className="hint" id="email-hint" style={{ marginTop: 0 }}>
+                Only used to ask a follow-up question.
+              </p>
             </div>
           </div>
 
@@ -385,14 +399,14 @@ export function Submit() {
             <input id="website" tabIndex={-1} autoComplete="off" value={website} onChange={(event) => setWebsite(event.target.value)} />
           </div>
 
-          {error && <div className="notice error">{error}</div>}
+          {error && <div className="notice error" role="alert">{error}</div>}
 
-          <div className="row">
+          <div className="form-actions">
             <button type="submit" className="btn primary big" disabled={sending}>
-              {sending ? <span className="spinner" style={{ width: 16, height: 16 }} /> : <Send size={16} />}
+              {sending ? <span className="spinner" /> : <Send size={18} aria-hidden="true" />}
               {sending ? 'Sending…' : 'Send it'}
             </button>
-            <Link to={`/p/${slug}`} className="btn ghost">
+            <Link to={`/p/${slug}`} className="btn ghost big">
               Cancel
             </Link>
           </div>

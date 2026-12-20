@@ -9,7 +9,7 @@ export function KindBadge({ kind, withIcon = true }: { kind: Kind; withIcon?: bo
   const Icon = kind === 'bug' ? Bug : Lightbulb
   return (
     <span className={`badge kind-${kind}`}>
-      {withIcon && <Icon size={12} strokeWidth={2.5} />}
+      {withIcon && <Icon size={13} strokeWidth={2.25} aria-hidden="true" />}
       {KIND_LABEL[kind]}
     </span>
   )
@@ -18,7 +18,6 @@ export function KindBadge({ kind, withIcon = true }: { kind: Kind; withIcon?: bo
 export function StatusBadge({ status }: { status: Status }) {
   return (
     <span className={`badge status-${status}`}>
-      <span className="dot" />
       {STATUS_LABEL[status]}
     </span>
   )
@@ -27,7 +26,7 @@ export function StatusBadge({ status }: { status: Status }) {
 export function ProjectChip({ project }: { project: ProjectRef }) {
   return (
     <span className="project-chip">
-      <span className="swatch" style={{ background: project.colour }} />
+      <span className="swatch" style={{ background: project.colour }} aria-hidden="true" />
       {project.emoji ? `${project.emoji} ` : ''}
       {project.name}
     </span>

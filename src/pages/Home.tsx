@@ -4,7 +4,7 @@
 // entirely — a single-project instance should open straight onto its board.
 
 import { Link, Navigate } from 'react-router-dom'
-import { FolderOpen } from 'lucide-react'
+import { ChevronRight, FolderOpen } from 'lucide-react'
 import { useApp } from '../components/AppProvider'
 import { EmptyState, Layout } from '../components/Layout'
 
@@ -14,40 +14,52 @@ export function Home() {
   if (projects.length === 1) return <Navigate to={`/p/${projects[0].slug}`} replace />
 
   return (
-    <Layout>
-      <main className="page">
-        <div className="hero">
+    <Layout
+      head={
+        <>
           <h1>{settings.siteTitle}</h1>
           <p className="lead">{settings.tagline}</p>
-        </div>
-
+        </>
+      }
+    >
+      <main className="page">
         {projects.length === 0 ? (
-          <EmptyState icon={FolderOpen} title="Nothing to report on yet">
-            No projects have been set up. If this is your instance, sign in and add one.
-          </EmptyState>
+          <div className="lift card">
+            <EmptyState icon={FolderOpen} title="Nothing to report on yet">
+              No projects have been set up. If this is your instance, sign in and add one.
+            </EmptyState>
+          </div>
         ) : (
-          <>
-            <h2 style={{ marginBottom: '0.9rem' }}>Which one?</h2>
-            <div className="project-grid">
-              {projects.map((project) => (
-                <Link
-                  key={project.id}
-                  to={`/p/${project.slug}`}
-                  className="project-card"
-                  style={{ '--project-colour': project.colour } as React.CSSProperties}
-                >
-                  {project.emoji && <span className="project-emoji">{project.emoji}</span>}
-                  <h3>{project.name}</h3>
-                  {project.description && <p className="dim">{project.description}</p>}
-                  <div className="dim" style={{ marginTop: 'auto', paddingTop: '0.5rem' }}>
-                    {project.totalCount === 0
-                      ? 'Be the first to say something'
-                      : `${project.openCount} open · ${project.totalCount} total`}
-                  </div>
-                </Link>
-              ))}
+          <section className="lift card directory" aria-labelledby="which-one">
+            <div className="directory-head">
+              <h2 id="which-one">Which one?</h2>
             </div>
-          </>
+            <ul className="project-list">
+              {projects.map((project) => (
+                <li key={project.id}>
+                  <Link
+                    to={`/p/${project.slug}`}
+                    className="project-link"
+                    style={{ '--project-colour': project.colour } as React.CSSProperties}
+                  >
+                    <span className="project-tile" aria-hidden="true">
+                      {project.emoji || project.name.charAt(0).toUpperCase()}
+                    </span>
+                    <div>
+                      <h3 className="project-name">{project.name}</h3>
+                      {project.description && <span className="project-desc">{project.description}</span>}
+                    </div>
+                    <span className="project-count">
+                      {project.totalCount === 0
+                        ? 'Be the first to say something'
+                        : `${project.openCount} open, ${project.totalCount} total`}
+                    </span>
+                    <ChevronRight className="project-go" size={20} aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
       </main>
     </Layout>

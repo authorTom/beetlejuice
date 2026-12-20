@@ -6,7 +6,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Bug, Github, Inbox, Lightbulb, Search } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Bug, Github, Inbox, Lightbulb, Search } from 'lucide-react'
 import { api, ApiError } from '../lib/api'
 import { BOARD_FILTERS, KIND_CTA } from '../lib/labels'
 import { useApp } from '../components/AppProvider'
@@ -75,7 +75,7 @@ export function Board() {
 
   if (error && !project) {
     return (
-      <Layout>
+      <Layout narrow>
         <main className="page narrow">
           <ErrorNotice message={error} onRetry={load} />
           <p style={{ marginTop: '1rem' }}>
@@ -90,39 +90,46 @@ export function Board() {
 
   if (!project) return <Layout>{loading ? <Spinner /> : null}</Layout>
 
-  return (
-    <Layout>
-      <main className="page">
-        {projects.length > 1 && (
-          <Link to="/" className="btn ghost small" style={{ marginBottom: '1rem' }}>
-            <ArrowLeft size={14} /> All projects
-          </Link>
+  const head = (
+    <>
+      {projects.length > 1 && (
+        <Link to="/" className="btn ghost small back">
+          <ArrowLeft size={15} /> All projects
+        </Link>
+      )}
+      <div className="board-title">
+        {project.emoji && (
+          <span className="project-tile on-field" aria-hidden="true">
+            {project.emoji}
+          </span>
         )}
-
-        <div className="board-head">
-          <div>
-            <h1>
-              {project.emoji && <span style={{ marginRight: '0.5rem' }}>{project.emoji}</span>}
-              {project.name}
-            </h1>
-            {project.description && <p className="lead" style={{ marginTop: '0.35rem' }}>{project.description}</p>}
-          </div>
-          {project.repoUrl && (
-            <a className="btn small" href={project.repoUrl} target="_blank" rel="noopener noreferrer">
-              <Github size={14} /> Source
-            </a>
-          )}
+        <h1>{project.name}</h1>
+      </div>
+      {project.description && <p className="lead">{project.description}</p>}
+      {project.repoUrl && (
+        <div className="board-actions">
+          <a className="btn small" href={project.repoUrl} target="_blank" rel="noopener noreferrer">
+            <Github size={15} /> Source
+          </a>
         </div>
+      )}
+    </>
+  )
 
-        <div className="cta-pair">
+  return (
+    <Layout head={head}>
+      <main className="page">
+        <div className="lift cta-pair">
           {project.acceptsBugs && <KindButton slug={slug} kind="bug" />}
           {project.acceptsIdeas && <KindButton slug={slug} kind="idea" />}
         </div>
 
         {!settings.publicBoard ? (
-          <EmptyState icon={Inbox} title="Reports are not shown publicly here">
-            Your report goes straight to the team. You will not see other people's.
-          </EmptyState>
+          <div className="after-lift">
+            <EmptyState icon={Inbox} title="Reports are not shown publicly here">
+                Your report goes straight to the team. You will not see other people’s.
+            </EmptyState>
+          </div>
         ) : (
           <>
             <div className="toolbar">
@@ -130,6 +137,7 @@ export function Board() {
                 {BOARD_FILTERS.map((filter) => (
                   <button
                     key={filter.value}
+                    type="button"
                     aria-pressed={status === filter.value}
                     onClick={() => setFilter('status', filter.value)}
                   >
@@ -144,14 +152,19 @@ export function Board() {
                   { value: 'bug', label: 'Problems' },
                   { value: 'idea', label: 'Ideas' },
                 ].map((option) => (
-                  <button key={option.value} aria-pressed={kind === option.value} onClick={() => setFilter('kind', option.value)}>
+                  <button
+                    key={option.value}
+                    type="button"
+                    aria-pressed={kind === option.value}
+                    onClick={() => setFilter('kind', option.value)}
+                  >
                     {option.label}
                   </button>
                 ))}
               </div>
 
               <label className="search">
-                <Search size={15} />
+                <Search size={17} />
                 <input
                   type="search"
                   placeholder="Search…"
@@ -161,7 +174,7 @@ export function Board() {
                 />
               </label>
 
-              <select className="select" style={{ width: 'auto' }} value={sort} onChange={(event) => setFilter('sort', event.target.value)} aria-label="Sort">
+              <select className="select" value={sort} onChange={(event) => setFilter('sort', event.target.value)} aria-label="Sort">
                 <option value="top">Most wanted</option>
                 <option value="new">Newest</option>
                 <option value="old">Oldest</option>
@@ -196,14 +209,13 @@ function KindButton({ slug, kind }: { slug: string; kind: 'bug' | 'idea' }) {
   return (
     <Link to={`/p/${slug}/new?kind=${kind}`} className={`cta ${kind}`}>
       <span className="cta-icon">
-        <Icon size={20} />
+        <Icon size={24} />
       </span>
       <span>
         <span className="cta-title">{copy.title}</span>
-        <span className="dim" style={{ display: 'block' }}>
-          {copy.blurb}
-        </span>
+        <span className="cta-blurb">{copy.blurb}</span>
       </span>
+      <ArrowRight className="cta-go" size={22} aria-hidden="true" />
     </Link>
   )
 }

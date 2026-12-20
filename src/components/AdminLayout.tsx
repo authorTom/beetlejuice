@@ -55,7 +55,7 @@ const TABS = [
 ]
 
 export function AdminLayout({ children }: { children: ReactNode }) {
-  const { user, setUser } = useAuth()
+  const { setUser } = useAuth()
   const navigate = useNavigate()
 
   async function signOut() {
@@ -68,7 +68,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
     <div className="shell">
       <nav className="admin-nav">
         <div className="admin-nav-inner">
-          <NavLink to="/" className="brand">
+          <NavLink to="/" className="brand" aria-label="Admin, go to the public board">
             <span className="brand-mark">
               <Logo />
             </span>
@@ -84,10 +84,9 @@ export function AdminLayout({ children }: { children: ReactNode }) {
           </div>
 
           <div className="spacer" />
-          <span className="dim" style={{ display: 'none' }}>{user?.email}</span>
           <ThemeToggle />
-          <button className="icon-button" onClick={signOut} title="Sign out" aria-label="Sign out">
-            <LogOut size={17} />
+          <button type="button" className="icon-button" onClick={signOut} title="Sign out" aria-label="Sign out">
+            <LogOut size={18} />
           </button>
         </div>
       </nav>
