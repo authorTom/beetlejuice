@@ -4,9 +4,11 @@
 
 import { Router } from 'express'
 import { db, newId, now, transaction } from '../db.mjs'
+import { asyncRoute } from '../async.mjs'
 import * as settings from '../settings.mjs'
 import { removeFiles } from '../uploads.mjs'
 import {
+  CLOSED_SQL,
   KINDS,
   STATUSES,
   addEvent,
@@ -66,8 +68,8 @@ adminRouter.get('/reports', (req, res) => {
     where.push('r.kind = ?')
     params.push(kind)
   }
-  if (status === 'open') where.push("r.status NOT IN ('done', 'declined')")
-  else if (status === 'closed') where.push("r.status IN ('done', 'declined')")
+  if (status === 'open') where.push(`r.status NOT IN ${CLOSED_SQL}`)
+  else if (status === 'closed') where.push(`r.status IN ${CLOSED_SQL}`)
   else if (isStatus(status)) {
     where.push('r.status = ?')
     params.push(status)
@@ -84,12 +86,7 @@ adminRouter.get('/reports', (req, res) => {
     }
   }
 
-  const order =
-    sort === 'top'
-      ? 'r.pinned DESC, r.votes DESC, r.created_at DESC'
-      : sort === 'old'
-        ? 'r.pinned DESC, r.created_at ASC'
-        : 'r.pinned DESC, r.created_at DESC'
+  const order = sort === 'old' ? 'r.pinned DESC, r.created_at ASC' : 'r.pinned DESC, r.created_at DESC'
 
   const clause = where.length ? `WHERE ${where.join(' AND ')}` : ''
   const rows = db
@@ -193,7 +190,7 @@ adminRouter.post('/reports/:id/events', (req, res) => {
   res.status(201).json({ event: publicEvent(db.prepare('SELECT * FROM events WHERE id = ?').get(id)) })
 })
 
-adminRouter.delete('/reports/:id', async (req, res) => {
+adminRouter.delete('/reports/:id', asyncRoute(async (req, res) => {
   const row = db.prepare('SELECT id FROM reports WHERE id = ?').get(req.params.id)
   if (!row) return res.status(404).json({ error: 'No such report.' })
 
@@ -202,7 +199,7 @@ adminRouter.delete('/reports/:id', async (req, res) => {
   db.prepare('DELETE FROM reports WHERE id = ?').run(row.id)
   await removeFiles(files.map((f) => f.stored_name))
   res.json({ ok: true })
-})
+}))
 
 // --- Projects ---------------------------------------------------------------
 
@@ -283,7 +280,7 @@ adminRouter.patch('/projects/:id', (req, res) => {
  * rarely what someone means. The client offers archiving first and asks for the
  * report count to be confirmed before it calls this.
  */
-adminRouter.delete('/projects/:id', async (req, res) => {
+adminRouter.delete('/projects/:id', asyncRoute(async (req, res) => {
   const row = db.prepare('SELECT id FROM projects WHERE id = ?').get(req.params.id)
   if (!row) return res.status(404).json({ error: 'No such project.' })
 
@@ -293,7 +290,7 @@ adminRouter.delete('/projects/:id', async (req, res) => {
   db.prepare('DELETE FROM projects WHERE id = ?').run(row.id)
   await removeFiles(files.map((f) => f.stored_name))
   res.json({ ok: true })
-})
+}))
 
 // --- Settings ---------------------------------------------------------------
 
@@ -319,7 +316,7 @@ adminRouter.get('/export', (req, res) => {
     return res.json({ exportedAt: now(), reports: rows.map((r) => adminReport(r)) })
   }
 
-  const columns = ['ref', 'project_name', 'kind', 'status', 'title', 'body', 'expected', 'votes', 'reporter_name', 'reporter_email', 'created_at', 'updated_at']
+  const columns = ['ref', 'project_name', 'kind', 'status', 'title', 'body', 'expected', 'reporter_name', 'reporter_email', 'created_at', 'updated_at']
   const csv = [
     columns.join(','),
     ...rows.map((row) => columns.map((column) => csvCell(row[column])).join(',')),

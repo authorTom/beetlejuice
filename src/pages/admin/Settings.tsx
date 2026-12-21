@@ -107,14 +107,6 @@ export function Settings() {
           </label>
 
           <label className="checkbox">
-            <input type="checkbox" checked={form.voting} onChange={(event) => update('voting', event.target.checked)} />
-            <span className="checkbox-text">
-              <strong>Let people vote</strong>
-              <span className="dim">A “me too” button on each report, so you can see what matters most.</span>
-            </span>
-          </label>
-
-          <label className="checkbox">
             <input type="checkbox" checked={form.showReporterNames} onChange={(event) => update('showReporterNames', event.target.checked)} />
             <span className="checkbox-text">
               <strong>Show who reported it</strong>

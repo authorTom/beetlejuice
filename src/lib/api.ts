@@ -79,8 +79,6 @@ export const api = {
 
   submit: (form: FormData) => post<{ ok: boolean; ref: number; token: string }>('/api/public/reports', form),
 
-  vote: (id: string) => post<{ voted: boolean; votes: number }>(`/api/public/reports/${id}/vote`),
-
   // --- Auth -----------------------------------------------------------------
   authState: () => get<{ firstRun: boolean; user: AdminUser | null }>('/api/auth/state'),
   setup: (body: { email: string; name: string; password: string }) => post<{ user: AdminUser }>('/api/auth/setup', body),

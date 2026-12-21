@@ -7,7 +7,7 @@
 
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
-import { db, newId, now } from './db.mjs'
+import { db, newId, now, transaction } from './db.mjs'
 
 const scryptAsync = promisify(scrypt)
 
@@ -111,16 +111,29 @@ export function purgeExpiredSessions() {
 
 // --- Accounts ---------------------------------------------------------------
 
-export async function createUser({ email, name, password }) {
+/**
+ * `onlyIfFirst` makes the "no users yet" check and the insert one step. Hashing
+ * is slow and async, so two first-run sign-ups arriving together would both
+ * pass a check made before it, and the second would either become a second
+ * administrator or fail on the unique email.
+ */
+export async function createUser({ email, name, password }, { onlyIfFirst = false } = {}) {
   const id = newId()
-  db.prepare('INSERT INTO users (id, email, name, password_hash, created_at) VALUES (?, ?, ?, ?, ?)').run(
-    id,
-    String(email).toLowerCase().trim(),
-    name || '',
-    await hashPassword(password),
-    now(),
-  )
-  return { id, email, name }
+  const passwordHash = await hashPassword(password)
+  const address = String(email).toLowerCase().trim()
+  transaction(() => {
+    if (onlyIfFirst && countUsers() > 0) {
+      throw Object.assign(new Error('This instance already has an administrator.'), { status: 403 })
+    }
+    db.prepare('INSERT INTO users (id, email, name, password_hash, created_at) VALUES (?, ?, ?, ?, ?)').run(
+      id,
+      address,
+      name || '',
+      passwordHash,
+      now(),
+    )
+  })
+  return { id, email: address, name: name || '' }
 }
 
 export function findUserByEmail(email) {

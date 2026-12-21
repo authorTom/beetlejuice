@@ -8,9 +8,8 @@ export const DEFAULTS = {
   // Shown on the landing page. Keep it in the reporter's language, not yours.
   siteTitle: 'Beetlejuice',
   tagline: 'Found a bug, or got an idea? Tell us about it.',
-  // Whether visitors can browse and vote on reports, or only submit their own.
+  // Whether visitors can browse reports, or only submit their own.
   publicBoard: true,
-  voting: true,
   // Require an email address on submission. Off by default: an address you
   // cannot use is worth less than a report you would not otherwise have had.
   requireEmail: false,
@@ -20,7 +19,7 @@ export const DEFAULTS = {
   thanksMessage: 'Thanks — that is genuinely useful. We read every report.',
 }
 
-/** A server-side secret, generated once, used to salt hashed voter and IP ids. */
+/** A server-side secret, generated once, used to salt hashed IP ids. */
 export function instanceSecret() {
   return get('instanceSecret')
 }
@@ -46,7 +45,7 @@ export function set(key, value) {
 export function all() {
   const out = { ...DEFAULTS }
   for (const row of db.prepare('SELECT key, value FROM settings').all()) {
-    if (!(row.key in DEFAULTS)) continue // ignore internals like instanceSecret
+    if (!(row.key in DEFAULTS)) continue // ignore internals like instanceSecret and lastRef
     try {
       out[row.key] = JSON.parse(row.value)
     } catch {

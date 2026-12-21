@@ -28,6 +28,10 @@ db.exec('PRAGMA foreign_keys = ON')
 // --- Schema -----------------------------------------------------------------
 // Migrations are ordered SQL strings; PRAGMA user_version records how many have
 // been applied. Append new ones to the end, never edit an existing entry.
+//
+// reports.votes and the votes table are unused: voting was removed from the
+// app. They stay because dropping them would need a migration that destroys
+// data on existing instances, for no gain.
 const MIGRATIONS = [
   `
   -- Administrators. There is usually exactly one, but the table allows more so

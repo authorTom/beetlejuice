@@ -9,7 +9,6 @@ export interface Settings {
   siteTitle: string
   tagline: string
   publicBoard: boolean
-  voting: boolean
   requireEmail: boolean
   showReporterNames: boolean
   thanksMessage: string
@@ -54,8 +53,6 @@ export interface Report {
   expected: string
   status: Status
   pinned: boolean
-  votes: number
-  voted: boolean
   reporterName: string
   createdAt: string
   updatedAt: string

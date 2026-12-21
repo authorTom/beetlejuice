@@ -2,6 +2,7 @@
 // the public is allowed to see, and how a row becomes JSON.
 
 import { db, newId, now, transaction } from './db.mjs'
+import * as settings from './settings.mjs'
 
 export const KINDS = ['bug', 'idea']
 
@@ -11,6 +12,9 @@ export const STATUSES = ['new', 'planned', 'in_progress', 'done', 'declined']
 
 /** Statuses that mean "nothing more will happen here". Used to fold them away by default. */
 export const CLOSED_STATUSES = new Set(['done', 'declined'])
+
+/** The same set as an SQL list, for `status IN ...` and `status NOT IN ...`. */
+export const CLOSED_SQL = `(${[...CLOSED_STATUSES].map((s) => `'${s}'`).join(', ')})`
 
 export function isStatus(value) {
   return STATUSES.includes(value)
@@ -67,7 +71,7 @@ export function projectCounts() {
     .prepare(
       `SELECT project_id,
               COUNT(*) AS total,
-              SUM(CASE WHEN status NOT IN ('done', 'declined') THEN 1 ELSE 0 END) AS open
+              SUM(CASE WHEN status NOT IN ${CLOSED_SQL} THEN 1 ELSE 0 END) AS open
          FROM reports
         WHERE hidden = 0
         GROUP BY project_id`,
@@ -79,19 +83,24 @@ export function projectCounts() {
 // --- Reports ----------------------------------------------------------------
 
 /**
- * The next human-facing reference number. Allocated from the current maximum
- * rather than a sequence so that importing or deleting reports cannot produce a
- * number that has already been quoted to somebody.
+ * The next human-facing reference number. The highest number ever handed out
+ * is remembered separately from the reports table, so deleting the newest
+ * report cannot give its number to someone else: the old author's link would
+ * otherwise open a stranger's report. Call it inside the transaction that
+ * inserts the report.
  */
 export function nextRef() {
-  return (db.prepare('SELECT COALESCE(MAX(ref), 0) AS max FROM reports').get().max || 0) + 1
+  const highest = db.prepare('SELECT COALESCE(MAX(ref), 0) AS max FROM reports').get().max || 0
+  const ref = Math.max(highest, Number(settings.get('lastRef')) || 0) + 1
+  settings.set('lastRef', ref)
+  return ref
 }
 
 /**
  * What anyone browsing the board is allowed to see. Notably absent: the
  * reporter's email address, their submitter hash, and any private note.
  */
-export function publicReport(row, { project, voted = false, showNames = true, attachments = [] } = {}) {
+export function publicReport(row, { project, showNames = true, attachments = [] } = {}) {
   return {
     id: row.id,
     ref: row.ref,
@@ -101,8 +110,6 @@ export function publicReport(row, { project, voted = false, showNames = true, at
     expected: row.expected,
     status: row.status,
     pinned: !!row.pinned,
-    votes: row.votes,
-    voted,
     reporterName: showNames ? row.reporter_name : '',
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -168,35 +175,6 @@ export function attachmentsFor(reportIds) {
     map.get(row.report_id).push(row)
   }
   return map
-}
-
-/** Which of these reports the given voter has already voted for. */
-export function votedSet(reportIds, voter) {
-  if (!voter || reportIds.length === 0) return new Set()
-  const placeholders = reportIds.map(() => '?').join(',')
-  const rows = db
-    .prepare(`SELECT report_id FROM votes WHERE voter = ? AND report_id IN (${placeholders})`)
-    .all(voter, ...reportIds)
-  return new Set(rows.map((r) => r.report_id))
-}
-
-/**
- * Adds or removes a vote and keeps reports.votes in step. Both statements run
- * in one transaction so the cached count can never drift from the votes table.
- */
-export function toggleVote(reportId, voter) {
-  return transaction(() => {
-    const existing = db.prepare('SELECT 1 FROM votes WHERE report_id = ? AND voter = ?').get(reportId, voter)
-    if (existing) {
-      db.prepare('DELETE FROM votes WHERE report_id = ? AND voter = ?').run(reportId, voter)
-      db.prepare('UPDATE reports SET votes = MAX(votes - 1, 0) WHERE id = ?').run(reportId)
-    } else {
-      db.prepare('INSERT INTO votes (report_id, voter, created_at) VALUES (?, ?, ?)').run(reportId, voter, now())
-      db.prepare('UPDATE reports SET votes = votes + 1 WHERE id = ?').run(reportId)
-    }
-    const votes = db.prepare('SELECT votes FROM reports WHERE id = ?').get(reportId)?.votes ?? 0
-    return { voted: !existing, votes }
-  })
 }
 
 // --- Input validation -------------------------------------------------------

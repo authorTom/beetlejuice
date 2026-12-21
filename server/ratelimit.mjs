@@ -21,7 +21,7 @@ setInterval(() => {
 
 /**
  * Express middleware factory. `name` separates the buckets so that submitting a
- * report and casting a vote do not share an allowance.
+ * a report and signing in do not share an allowance.
  */
 export function rateLimit(name, limit) {
   return (req, res, next) => {
@@ -62,30 +62,6 @@ function secret() {
 
 export function hashed(value) {
   return createHash('sha256').update(`${secret()}:${value}`).digest('hex').slice(0, 32)
-}
-
-const VOTER_COOKIE = 'bj_voter'
-
-/**
- * A stable per-browser id for vote deduplication, minted on first sight. This
- * is deliberately weak — clearing cookies earns another vote — because the
- * alternative (accounts) costs more in abandoned reports than duplicate votes
- * cost in accuracy. Votes are a signal, not an election.
- */
-export function voterId(req, res) {
-  let id = req.cookies?.[VOTER_COOKIE]
-  if (!id || !/^[A-Za-z0-9_-]{10,64}$/.test(id)) {
-    id = randomBytes(16).toString('base64url')
-    res.cookie(VOTER_COOKIE, id, {
-      httpOnly: true,
-      sameSite: 'lax',
-      path: '/',
-      secure: process.env.BEETLEJUICE_SECURE_COOKIES === 'true' || req.secure,
-      expires: new Date(Date.now() + 365 * 86400_000),
-    })
-    req.cookies[VOTER_COOKIE] = id
-  }
-  return hashed(`voter:${id}`)
 }
 
 /** Groups a single submitter's reports together for spam triage, without storing their IP. */

@@ -25,7 +25,7 @@ export function Board() {
 
   const status = params.get('status') || 'open'
   const kind = params.get('kind') || 'all'
-  const sort = params.get('sort') || 'top'
+  const sort = params.get('sort') || 'new'
   const [query, setQuery] = useState(params.get('q') || '')
 
   const load = useCallback(async () => {
@@ -175,7 +175,6 @@ export function Board() {
               </label>
 
               <select className="select" value={sort} onChange={(event) => setFilter('sort', event.target.value)} aria-label="Sort">
-                <option value="top">Most wanted</option>
                 <option value="new">Newest</option>
                 <option value="old">Oldest</option>
               </select>
@@ -188,7 +187,7 @@ export function Board() {
             ) : data && data.reports.length > 0 ? (
               <div className="report-list">
                 {data.reports.map((report) => (
-                  <ReportCard key={report.id} report={report} voting={settings.voting} showNames={settings.showReporterNames} />
+                  <ReportCard key={report.id} report={report} showNames={settings.showReporterNames} />
                 ))}
               </div>
             ) : (

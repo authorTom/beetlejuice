@@ -157,7 +157,6 @@ export function Inbox() {
 
         <select className="select" value={sort} onChange={(event) => setFilter('sort', event.target.value)} aria-label="Sort">
           <option value="new">Newest</option>
-          <option value="top">Most votes</option>
           <option value="old">Oldest</option>
         </select>
 
@@ -184,11 +183,6 @@ export function Inbox() {
         <div className="admin-list">
           {reports.map((report) => (
             <Link key={report.id} to={`/admin/reports/${report.id}`} className={`admin-row ${report.hidden ? 'is-hidden' : ''}`}>
-              <div className="admin-votes">
-                <strong>{report.votes}</strong>
-                <span>votes</span>
-              </div>
-
               <div style={{ minWidth: 0 }}>
                 <div className="admin-row-title">
                   {report.pinned && <Pin size={14} className="pin-mark" aria-label="Pinned" />}
