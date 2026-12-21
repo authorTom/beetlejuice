@@ -13,7 +13,6 @@ import { fullDate, timeAgo } from '../lib/format'
 import { useApp } from '../components/AppProvider'
 import { KindBadge } from '../components/Badges'
 import { ErrorNotice, Layout, Spinner } from '../components/Layout'
-import { VoteButton } from '../components/VoteButton'
 import type { Report, ReportEvent } from '../lib/types'
 
 export function ReportDetail() {
@@ -88,7 +87,6 @@ export function ReportDetail() {
               <div className="status-strip-name">{STATUS_LABEL[report.status]}</div>
               <p className="status-strip-blurb">{STATUS_BLURB[report.status]}</p>
             </div>
-            <VoteButton reportId={report.id} votes={report.votes} voted={report.voted} disabled={!settings.voting} />
           </section>
 
           <section className="card card-pad">

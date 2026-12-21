@@ -1,25 +1,20 @@
-// One report, as it appears in a list. The whole row is a link; the vote button
-// inside it stops the click from propagating.
+// One report, as it appears in a list. The whole row is a link.
 
 import { Link } from 'react-router-dom'
-import { ImageIcon, MessageSquare, Pin } from 'lucide-react'
+import { ImageIcon, Pin } from 'lucide-react'
 import { KindBadge, ProjectChip, StatusBadge } from './Badges'
-import { VoteButton } from './VoteButton'
 import { timeAgo } from '../lib/format'
 import type { Report } from '../lib/types'
 
 interface Props {
   report: Report
-  voting: boolean
   showProject?: boolean
   showNames?: boolean
 }
 
-export function ReportCard({ report, voting, showProject, showNames = true }: Props) {
+export function ReportCard({ report, showProject, showNames = true }: Props) {
   return (
     <Link to={`/r/${report.ref}`} className={`report-row ${report.pinned ? 'pinned' : ''}`}>
-      <VoteButton reportId={report.id} votes={report.votes} voted={report.voted} disabled={!voting} />
-
       <div className="report-main">
         <span className="report-title">
           {report.pinned && <Pin size={15} className="pin-mark" aria-label="Pinned" />}
@@ -56,12 +51,9 @@ export function SimilarRow({ report }: { report: Report }) {
         </Link>
         <div className="report-meta" style={{ marginTop: 6 }}>
           <StatusBadge status={report.status} />
-          <span className="meta-icon">
-            <MessageSquare size={13} aria-hidden="true" /> {report.votes} vote{report.votes === 1 ? '' : 's'}
-          </span>
+          <span className="ref">#{report.ref}</span>
         </div>
       </div>
-      <VoteButton reportId={report.id} votes={report.votes} voted={report.voted} />
     </div>
   )
 }

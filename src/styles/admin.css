@@ -155,7 +155,7 @@
 
 .admin-row {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-lg);
   align-items: center;
   padding: var(--space-md) var(--space-lg);
@@ -176,22 +176,6 @@
 }
 .admin-row.is-hidden .admin-row-title {
   color: var(--color-ink-2);
-}
-
-.admin-votes {
-  min-width: 48px;
-  text-align: center;
-  line-height: 1.15;
-}
-.admin-votes strong {
-  display: block;
-  font-size: var(--text-lg);
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-}
-.admin-votes span {
-  font-size: var(--text-xs);
-  color: var(--color-muted);
 }
 
 .admin-row-title {

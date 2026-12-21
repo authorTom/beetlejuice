@@ -86,12 +86,7 @@ adminRouter.get('/reports', (req, res) => {
     }
   }
 
-  const order =
-    sort === 'top'
-      ? 'r.pinned DESC, r.votes DESC, r.created_at DESC'
-      : sort === 'old'
-        ? 'r.pinned DESC, r.created_at ASC'
-        : 'r.pinned DESC, r.created_at DESC'
+  const order = sort === 'old' ? 'r.pinned DESC, r.created_at ASC' : 'r.pinned DESC, r.created_at DESC'
 
   const clause = where.length ? `WHERE ${where.join(' AND ')}` : ''
   const rows = db
@@ -321,7 +316,7 @@ adminRouter.get('/export', (req, res) => {
     return res.json({ exportedAt: now(), reports: rows.map((r) => adminReport(r)) })
   }
 
-  const columns = ['ref', 'project_name', 'kind', 'status', 'title', 'body', 'expected', 'votes', 'reporter_name', 'reporter_email', 'created_at', 'updated_at']
+  const columns = ['ref', 'project_name', 'kind', 'status', 'title', 'body', 'expected', 'reporter_name', 'reporter_email', 'created_at', 'updated_at']
   const csv = [
     columns.join(','),
     ...rows.map((row) => columns.map((column) => csvCell(row[column])).join(',')),

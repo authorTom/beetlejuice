@@ -1,11 +1,11 @@
-// Everything an anonymous visitor can do: browse the board, submit a report,
-// and vote. No sign-in anywhere in this file — that is the whole point.
+// Everything an anonymous visitor can do: browse the board and submit a report.
+// No sign-in anywhere in this file — that is the whole point.
 
 import { Router } from 'express'
 import { db, newId, now, transaction } from '../db.mjs'
 import { asyncRoute } from '../async.mjs'
 import * as settings from '../settings.mjs'
-import { rateLimit, voterId, submitterHash, dailySubmissionCount } from '../ratelimit.mjs'
+import { rateLimit, submitterHash, dailySubmissionCount } from '../ratelimit.mjs'
 import { acceptScreenshots, uploadLimits, removeFiles } from '../uploads.mjs'
 import {
   CLOSED_SQL,
@@ -20,8 +20,6 @@ import {
   publicEvent,
   publicProject,
   publicReport,
-  toggleVote,
-  votedSet,
 } from '../model.mjs'
 
 export const publicRouter = Router()
@@ -62,7 +60,7 @@ publicRouter.get('/projects/:slug', rateLimit('read', READ_LIMIT), requireBoard,
   const project = db.prepare('SELECT * FROM projects WHERE slug = ?').get(req.params.slug)
   if (!project || project.archived) return res.status(404).json({ error: 'No such project.' })
 
-  const { kind, status, q, sort = 'top' } = req.query
+  const { kind, status, q, sort = 'new' } = req.query
 
   const where = ['r.project_id = ?', 'r.hidden = 0']
   const params = [project.id]
@@ -87,24 +85,17 @@ publicRouter.get('/projects/:slug', rateLimit('read', READ_LIMIT), requireBoard,
 
   // Pinned first in every ordering: it is how an administrator says "read this
   // before you write another one".
-  const order =
-    sort === 'new'
-      ? 'r.pinned DESC, r.created_at DESC'
-      : sort === 'old'
-        ? 'r.pinned DESC, r.created_at ASC'
-        : 'r.pinned DESC, r.votes DESC, r.created_at DESC'
+  const order = sort === 'old' ? 'r.pinned DESC, r.created_at ASC' : 'r.pinned DESC, r.created_at DESC'
 
   const rows = db
     .prepare(`SELECT r.* FROM reports r WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT 300`)
     .all(...params)
 
-  const voter = settings.get('voting') ? voterId(req, res) : null
-  const voted = votedSet(rows.map((r) => r.id), voter)
   const showNames = settings.get('showReporterNames')
 
   res.json({
     project: publicProject(project, projectCounts().get(project.id)),
-    reports: rows.map((r) => publicReport(r, { voted: voted.has(r.id), showNames })),
+    reports: rows.map((r) => publicReport(r, { showNames })),
   })
 })
 
@@ -128,8 +119,6 @@ publicRouter.get('/reports/:ref', rateLimit('read', READ_LIMIT), (req, res) => {
   if (report.hidden && !isAuthor) return res.status(404).json({ error: 'No such report.' })
 
   const project = db.prepare('SELECT * FROM projects WHERE id = ?').get(report.project_id)
-  const voter = settings.get('voting') ? voterId(req, res) : null
-  const voted = votedSet([report.id], voter)
   const attachments = attachmentsFor([report.id]).get(report.id) || []
 
   const events = db
@@ -139,7 +128,6 @@ publicRouter.get('/reports/:ref', rateLimit('read', READ_LIMIT), (req, res) => {
   res.json({
     report: publicReport(report, {
       project,
-      voted: voted.has(report.id),
       showNames: settings.get('showReporterNames'),
       attachments,
     }),
@@ -170,23 +158,12 @@ publicRouter.get('/similar', rateLimit('read', READ_LIMIT), requireBoard, (req, 
       `SELECT * FROM reports
         WHERE project_id = ? AND hidden = 0
           AND (${words.map(() => 'LOWER(title) LIKE ?').join(' OR ')})
-        ORDER BY votes DESC, created_at DESC
+        ORDER BY created_at DESC
         LIMIT 4`,
     )
     .all(project.id, ...words.map((w) => `%${w}%`))
 
-  const voter = settings.get('voting') ? voterId(req, res) : null
-  const voted = votedSet(rows.map((r) => r.id), voter)
-  res.json({ reports: rows.map((r) => publicReport(r, { voted: voted.has(r.id), showNames: false })) })
-})
-
-// --- Voting -----------------------------------------------------------------
-
-publicRouter.post('/reports/:id/vote', rateLimit('vote', 60), (req, res) => {
-  if (!settings.get('voting')) return res.status(403).json({ error: 'Voting is turned off.' })
-  const report = db.prepare('SELECT id FROM reports WHERE id = ? AND hidden = 0').get(req.params.id)
-  if (!report) return res.status(404).json({ error: 'No such report.' })
-  res.json(toggleVote(report.id, voterId(req, res)))
+  res.json({ reports: rows.map((r) => publicReport(r, { showNames: false })) })
 })
 
 // --- Submitting -------------------------------------------------------------
@@ -254,10 +231,10 @@ publicRouter.post('/reports', rateLimit('submit', SUBMIT_LIMIT), acceptScreensho
     const ref = transaction(() => {
       const allocated = nextRef()
       db.prepare(
-        `INSERT INTO reports (id, ref, project_id, kind, title, body, expected, status, votes,
+        `INSERT INTO reports (id, ref, project_id, kind, title, body, expected, status,
                               reporter_name, reporter_email, manage_token, client_info, submitter_hash,
                               created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 'new', 0, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, ?, ?, ?, ?, ?)`,
       ).run(
         id,
         allocated,

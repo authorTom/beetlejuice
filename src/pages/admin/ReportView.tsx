@@ -118,7 +118,6 @@ export function ReportView() {
                 </a>
               )}
               <time dateTime={report.createdAt} title={fullDate(report.createdAt)}>{timeAgo(report.createdAt)}</time>
-              <span>{report.votes} vote{report.votes === 1 ? '' : 's'}</span>
             </p>
             <div className="badge-row" style={{ marginTop: 'var(--space-md)' }}>
               <KindBadge kind={report.kind} />

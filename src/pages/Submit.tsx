@@ -281,7 +281,7 @@ export function Submit() {
             <div className="similar">
               <div className="similar-head">Is it one of these?</div>
               <p className="muted" style={{ marginBottom: 'var(--space-2xs)' }}>
-                If so, vote for it instead. That tells us more than a second report.
+                If so, there is no need to send it again. Open it to see where it has got to.
               </p>
               {similar.map((report) => (
                 <SimilarRow key={report.id} report={report} />

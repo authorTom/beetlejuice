@@ -11,7 +11,7 @@ reporter's page.
 Everything lives in a single SQLite file inside a Docker volume you control. No
 third-party account, no per-response pricing, no data leaving your server.
 
-![A project board with two large buttons to report a problem or suggest an idea, above a list of reports with vote counts](docs/screenshots/board.png)
+![A project board with two large buttons to report a problem or suggest an idea, above a list of reports](docs/screenshots/board.png)
 
 | Pick a project | The report form |
 | --- | --- |
@@ -46,9 +46,7 @@ so the tone is yours to change.
 - **Screenshots by paste.** `Ctrl+V` / `⌘V` drops a screenshot straight in, so a
   Snipping Tool capture never has to be saved to disk first.
 - **Duplicate catching.** As they type a title, anything similar already on the
-  board appears underneath with a vote button: *"Is it one of these?"*
-- **Voting.** A "me too" on an existing report tells you far more than a second
-  copy of it.
+  board appears underneath: *"Is it one of these?"*
 - **A reference number** on the thank-you screen, and a page they can return to
   that shows the current status and any reply you have written.
 
@@ -133,7 +131,7 @@ All optional; the defaults suit a small instance. See
 | `BEETLEJUICE_ALLOWED_ORIGINS` | — | Extra origins allowed to write, for a proxy that rewrites `Host` |
 
 Everything else — site title, tagline, thank-you message, whether the board is
-public, whether voting is on, whether names are shown, whether an email is
+public, whether names are shown, whether an email is
 required — is edited in the **Settings** tab, not in environment variables.
 
 > **Seeing "Cross-origin request refused" behind a reverse proxy?** Every write
@@ -148,7 +146,7 @@ server/           Express API, ES modules, no build step
   db.mjs          SQLite schema and ordered migrations (PRAGMA user_version)
   auth.mjs        scrypt password hashing, opaque session tokens in a cookie
   model.mjs       Row-to-JSON shapes; the public/admin split lives here
-  ratelimit.mjs   Fixed-window limits, and salted hashing of voter and IP ids
+  ratelimit.mjs   Fixed-window limits, and salted hashing of IP ids
   routes/         public.mjs (anonymous), auth.mjs, admin.mjs (behind a session)
 src/              React 18 + TypeScript, plain CSS, no UI framework
   lib/labels.ts   Every word shown to a reporter, in one file
@@ -167,7 +165,7 @@ backs up everything.
 - Every state-changing request carries an **origin check** on top of the cookie.
 - Uploads accept **images only**, are stored under random filenames, and are
   served with `Content-Security-Policy: default-src 'none'; sandbox`.
-- Voter and submitter identifiers are **salted and hashed** with a per-instance
+- Submitter identifiers are **salted and hashed** with a per-instance
   secret, so the database holds no raw IP addresses.
 - The container runs as the **non-root `node` user**.
 - Reporter email addresses **never** appear in a public API response.

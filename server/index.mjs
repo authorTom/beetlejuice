@@ -29,7 +29,7 @@ app.disable('x-powered-by')
 
 app.use(express.json({ limit: '1mb' }))
 
-// Minimal cookie parsing — the app sets exactly two cookies, so a dependency
+// Minimal cookie parsing — the app sets exactly one cookie, so a dependency
 // for this would be more code than the parser.
 app.use((req, _res, next) => {
   const header = req.headers.cookie

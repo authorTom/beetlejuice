@@ -100,7 +100,7 @@ export function nextRef() {
  * What anyone browsing the board is allowed to see. Notably absent: the
  * reporter's email address, their submitter hash, and any private note.
  */
-export function publicReport(row, { project, voted = false, showNames = true, attachments = [] } = {}) {
+export function publicReport(row, { project, showNames = true, attachments = [] } = {}) {
   return {
     id: row.id,
     ref: row.ref,
@@ -110,8 +110,6 @@ export function publicReport(row, { project, voted = false, showNames = true, at
     expected: row.expected,
     status: row.status,
     pinned: !!row.pinned,
-    votes: row.votes,
-    voted,
     reporterName: showNames ? row.reporter_name : '',
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -177,35 +175,6 @@ export function attachmentsFor(reportIds) {
     map.get(row.report_id).push(row)
   }
   return map
-}
-
-/** Which of these reports the given voter has already voted for. */
-export function votedSet(reportIds, voter) {
-  if (!voter || reportIds.length === 0) return new Set()
-  const placeholders = reportIds.map(() => '?').join(',')
-  const rows = db
-    .prepare(`SELECT report_id FROM votes WHERE voter = ? AND report_id IN (${placeholders})`)
-    .all(voter, ...reportIds)
-  return new Set(rows.map((r) => r.report_id))
-}
-
-/**
- * Adds or removes a vote and keeps reports.votes in step. Both statements run
- * in one transaction so the cached count can never drift from the votes table.
- */
-export function toggleVote(reportId, voter) {
-  return transaction(() => {
-    const existing = db.prepare('SELECT 1 FROM votes WHERE report_id = ? AND voter = ?').get(reportId, voter)
-    if (existing) {
-      db.prepare('DELETE FROM votes WHERE report_id = ? AND voter = ?').run(reportId, voter)
-      db.prepare('UPDATE reports SET votes = MAX(votes - 1, 0) WHERE id = ?').run(reportId)
-    } else {
-      db.prepare('INSERT INTO votes (report_id, voter, created_at) VALUES (?, ?, ?)').run(reportId, voter, now())
-      db.prepare('UPDATE reports SET votes = votes + 1 WHERE id = ?').run(reportId)
-    }
-    const votes = db.prepare('SELECT votes FROM reports WHERE id = ?').get(reportId)?.votes ?? 0
-    return { voted: !existing, votes }
-  })
 }
 
 // --- Input validation -------------------------------------------------------
