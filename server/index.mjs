@@ -39,7 +39,16 @@ app.use((req, _res, next) => {
       const eq = part.indexOf('=')
       if (eq < 0) continue
       const key = part.slice(0, eq).trim()
-      if (key) req.cookies[key] = decodeURIComponent(part.slice(eq + 1).trim())
+      if (!key) continue
+      // The browser sends every cookie for the host, including ones set by
+      // other apps on it. One that is not valid percent-encoding would make
+      // decodeURIComponent throw and fail every request, so keep it raw.
+      const raw = part.slice(eq + 1).trim()
+      try {
+        req.cookies[key] = decodeURIComponent(raw)
+      } catch {
+        req.cookies[key] = raw
+      }
     }
   }
   next()
@@ -83,7 +92,9 @@ app.use('/api', (req, res, next) => {
   return res.status(403).json({ error: 'Cross-origin request refused.' })
 })
 
-app.get('/api/health', (_req, res) => res.json({ ok: true, dataDir: DATA_DIR }))
+// Public and unauthenticated, so it says only that the server is up. The data
+// directory is printed in the startup log instead.
+app.get('/api/health', (_req, res) => res.json({ ok: true }))
 app.use('/api/auth', authRouter)
 app.use('/api/public', publicRouter)
 app.use('/api/admin', requireAdmin, adminRouter)

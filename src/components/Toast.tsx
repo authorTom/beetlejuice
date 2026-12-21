@@ -2,7 +2,7 @@
 // worked" — an inline banner that shifts the page is worse than a message that
 // arrives and leaves.
 
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
 import { CircleAlert, Check } from 'lucide-react'
 
 type Tone = 'info' | 'error'
@@ -27,11 +27,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setTimeout(() => setItems((current) => current.filter((item) => item.id !== id)), tone === 'error' ? 6000 : 3500)
   }, [])
 
-  // Memoised so every consumer does not re-render each time a toast appears.
-  const value = useMemo(() => push, [push])
-
+  // `push` is stable (useCallback with no dependencies), so consumers do not
+  // re-render each time a toast appears.
   return (
-    <ToastContext.Provider value={value}>
+    <ToastContext.Provider value={push}>
       {children}
       <div className="toasts" role="status" aria-live="polite">
         {items.map((item) => (

@@ -31,7 +31,15 @@ export function Submit() {
 
   const project = projects.find((p) => p.slug === slug)
 
-  const [kind, setKind] = useState<Kind>(params.get('kind') === 'idea' ? 'idea' : 'bug')
+  // The ?kind= from the board's buttons, unless the project does not take that
+  // kind: a project that only accepts ideas must not open on a bug form that
+  // the server will refuse, with no switch shown to change it.
+  const [kind, setKind] = useState<Kind>(() => {
+    const asked: Kind = params.get('kind') === 'idea' ? 'idea' : 'bug'
+    if (asked === 'bug' && project && !project.acceptsBugs) return 'idea'
+    if (asked === 'idea' && project && !project.acceptsIdeas) return 'bug'
+    return asked
+  })
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
   const [expected, setExpected] = useState('')
@@ -43,13 +51,24 @@ export function Submit() {
   const [similar, setSimilar] = useState<Report[]>([])
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
-  const [done, setDone] = useState<{ ref: number } | null>(null)
+  const [done, setDone] = useState<{ ref: number; token: string } | null>(null)
   const [dragging, setDragging] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
 
   // Object URLs for the previews are revoked when the component goes, or a long
-  // session of edits would leak one per image.
-  useEffect(() => () => shots.forEach((shot) => URL.revokeObjectURL(shot.url)), [shots])
+  // session of edits would leak one per image. The ref holds the current list so
+  // the cleanup runs once on unmount; tied to `shots` itself, it would run on
+  // every change and revoke the previews that are still on screen.
+  const shotsRef = useRef(shots)
+  shotsRef.current = shots
+  useEffect(() => () => shotsRef.current.forEach((shot) => URL.revokeObjectURL(shot.url)), [])
+
+  const clearShots = useCallback(() => {
+    setShots((current) => {
+      current.forEach((shot) => URL.revokeObjectURL(shot.url))
+      return []
+    })
+  }, [])
 
   // Look for existing reports as the title is typed. Runs only while the report
   // is unsent and the board is public — there is nothing to point at otherwise.
@@ -79,7 +98,11 @@ export function Submit() {
         return
       }
       setError('')
-      setShots((current) => [...current, ...images.map((file) => ({ file, url: URL.createObjectURL(file) }))].slice(0, limits.maxFiles))
+      setShots((current) => {
+        // Only make object URLs for the images that fit, so none are left over.
+        const room = Math.max(limits.maxFiles - current.length, 0)
+        return [...current, ...images.slice(0, room).map((file) => ({ file, url: URL.createObjectURL(file) }))]
+      })
     },
     [limits],
   )
@@ -126,7 +149,7 @@ export function Submit() {
 
     try {
       const result = await api.submit(form)
-      setDone({ ref: result.ref })
+      setDone({ ref: result.ref, token: result.token })
       void reload() // the project's counters on the landing page are now stale
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (err) {
@@ -172,8 +195,9 @@ export function Submit() {
               </div>
             )}
             <div className="row wrap">
-              {settings.publicBoard && done.ref > 0 && (
-                <Link className="btn primary" to={`/r/${done.ref}`}>
+              {/* The token opens it even if it is later hidden, or the board is private. */}
+              {done.ref > 0 && (
+                <Link className="btn primary" to={`/r/${done.ref}?t=${encodeURIComponent(done.token)}`}>
                   See your report
                 </Link>
               )}
@@ -187,7 +211,7 @@ export function Submit() {
                   setTitle('')
                   setBody('')
                   setExpected('')
-                  setShots([])
+                  clearShots()
                   setSimilar([])
                 }}
               >
@@ -295,7 +319,7 @@ export function Submit() {
               </label>
               <textarea
                 id="expected"
-                  className="textarea"
+                className="textarea"
                 style={{ minHeight: 88 }}
                 value={expected}
                 onChange={(event) => setExpected(event.target.value)}
@@ -377,7 +401,7 @@ export function Submit() {
               <label htmlFor="email">Email {settings.requireEmail ? '' : <span className="optional">(optional)</span>}</label>
               <input
                 id="email"
-                  type="email"
+                type="email"
                 className="input"
                 aria-describedby="email-hint"
                 value={email}

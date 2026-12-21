@@ -46,7 +46,7 @@ export function set(key, value) {
 export function all() {
   const out = { ...DEFAULTS }
   for (const row of db.prepare('SELECT key, value FROM settings').all()) {
-    if (!(row.key in DEFAULTS)) continue // ignore internals like instanceSecret
+    if (!(row.key in DEFAULTS)) continue // ignore internals like instanceSecret and lastRef
     try {
       out[row.key] = JSON.parse(row.value)
     } catch {

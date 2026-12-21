@@ -4,9 +4,11 @@
 
 import { Router } from 'express'
 import { db, newId, now, transaction } from '../db.mjs'
+import { asyncRoute } from '../async.mjs'
 import * as settings from '../settings.mjs'
 import { removeFiles } from '../uploads.mjs'
 import {
+  CLOSED_SQL,
   KINDS,
   STATUSES,
   addEvent,
@@ -66,8 +68,8 @@ adminRouter.get('/reports', (req, res) => {
     where.push('r.kind = ?')
     params.push(kind)
   }
-  if (status === 'open') where.push("r.status NOT IN ('done', 'declined')")
-  else if (status === 'closed') where.push("r.status IN ('done', 'declined')")
+  if (status === 'open') where.push(`r.status NOT IN ${CLOSED_SQL}`)
+  else if (status === 'closed') where.push(`r.status IN ${CLOSED_SQL}`)
   else if (isStatus(status)) {
     where.push('r.status = ?')
     params.push(status)
@@ -193,7 +195,7 @@ adminRouter.post('/reports/:id/events', (req, res) => {
   res.status(201).json({ event: publicEvent(db.prepare('SELECT * FROM events WHERE id = ?').get(id)) })
 })
 
-adminRouter.delete('/reports/:id', async (req, res) => {
+adminRouter.delete('/reports/:id', asyncRoute(async (req, res) => {
   const row = db.prepare('SELECT id FROM reports WHERE id = ?').get(req.params.id)
   if (!row) return res.status(404).json({ error: 'No such report.' })
 
@@ -202,7 +204,7 @@ adminRouter.delete('/reports/:id', async (req, res) => {
   db.prepare('DELETE FROM reports WHERE id = ?').run(row.id)
   await removeFiles(files.map((f) => f.stored_name))
   res.json({ ok: true })
-})
+}))
 
 // --- Projects ---------------------------------------------------------------
 
@@ -283,7 +285,7 @@ adminRouter.patch('/projects/:id', (req, res) => {
  * rarely what someone means. The client offers archiving first and asks for the
  * report count to be confirmed before it calls this.
  */
-adminRouter.delete('/projects/:id', async (req, res) => {
+adminRouter.delete('/projects/:id', asyncRoute(async (req, res) => {
   const row = db.prepare('SELECT id FROM projects WHERE id = ?').get(req.params.id)
   if (!row) return res.status(404).json({ error: 'No such project.' })
 
@@ -293,7 +295,7 @@ adminRouter.delete('/projects/:id', async (req, res) => {
   db.prepare('DELETE FROM projects WHERE id = ?').run(row.id)
   await removeFiles(files.map((f) => f.stored_name))
   res.json({ ok: true })
-})
+}))
 
 // --- Settings ---------------------------------------------------------------
 

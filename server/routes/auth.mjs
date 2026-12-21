@@ -17,6 +17,7 @@ import {
 } from '../auth.mjs'
 import { rateLimit } from '../ratelimit.mjs'
 import { cleanEmail, cleanText } from '../model.mjs'
+import { asyncRoute } from '../async.mjs'
 
 export const authRouter = Router()
 
@@ -27,7 +28,7 @@ authRouter.get('/state', (req, res) => {
   res.json({ firstRun: isFirstRun(), user: req.user })
 })
 
-authRouter.post('/setup', rateLimit('auth', 10), async (req, res) => {
+authRouter.post('/setup', rateLimit('auth', 10), asyncRoute(async (req, res) => {
   // Checked again here rather than trusting the client's view of /state: this
   // is the one endpoint that would hand an account to a stranger if it were
   // ever reachable on a configured instance.
@@ -40,13 +41,13 @@ authRouter.post('/setup', rateLimit('auth', 10), async (req, res) => {
     return res.status(400).json({ error: `Please use a password of at least ${MIN_PASSWORD} characters.` })
   }
 
-  const user = await createUser({ email, name: cleanText(req.body?.name, 80), password })
+  const user = await createUser({ email, name: cleanText(req.body?.name, 80), password }, { onlyIfFirst: true })
   const { token, expires } = createSession(user.id)
   setSessionCookie(res, token, expires)
   res.status(201).json({ user })
-})
+}))
 
-authRouter.post('/login', rateLimit('auth', 10), async (req, res) => {
+authRouter.post('/login', rateLimit('auth', 10), asyncRoute(async (req, res) => {
   const email = cleanEmail(req.body?.email)
   const password = String(req.body?.password || '')
   const row = email ? findUserByEmail(email) : null
@@ -59,7 +60,7 @@ authRouter.post('/login', rateLimit('auth', 10), async (req, res) => {
   const { token, expires } = createSession(row.id)
   setSessionCookie(res, token, expires)
   res.json({ user: { id: row.id, email: row.email, name: row.name } })
-})
+}))
 
 authRouter.post('/logout', (req, res) => {
   destroySession(req.sessionToken)
@@ -67,7 +68,7 @@ authRouter.post('/logout', (req, res) => {
   res.json({ ok: true })
 })
 
-authRouter.post('/password', rateLimit('auth', 10), async (req, res) => {
+authRouter.post('/password', rateLimit('auth', 10), asyncRoute(async (req, res) => {
   if (!req.user) return res.status(401).json({ error: 'Not signed in' })
 
   const current = String(req.body?.currentPassword || '')
@@ -85,4 +86,4 @@ authRouter.post('/password', rateLimit('auth', 10), async (req, res) => {
   // should end their access, not just add a new way in.
   destroyAllSessions(req.user.id, { except: req.sessionToken })
   res.json({ ok: true })
-})
+}))

@@ -2,6 +2,7 @@
 // the public is allowed to see, and how a row becomes JSON.
 
 import { db, newId, now, transaction } from './db.mjs'
+import * as settings from './settings.mjs'
 
 export const KINDS = ['bug', 'idea']
 
@@ -11,6 +12,9 @@ export const STATUSES = ['new', 'planned', 'in_progress', 'done', 'declined']
 
 /** Statuses that mean "nothing more will happen here". Used to fold them away by default. */
 export const CLOSED_STATUSES = new Set(['done', 'declined'])
+
+/** The same set as an SQL list, for `status IN ...` and `status NOT IN ...`. */
+export const CLOSED_SQL = `(${[...CLOSED_STATUSES].map((s) => `'${s}'`).join(', ')})`
 
 export function isStatus(value) {
   return STATUSES.includes(value)
@@ -67,7 +71,7 @@ export function projectCounts() {
     .prepare(
       `SELECT project_id,
               COUNT(*) AS total,
-              SUM(CASE WHEN status NOT IN ('done', 'declined') THEN 1 ELSE 0 END) AS open
+              SUM(CASE WHEN status NOT IN ${CLOSED_SQL} THEN 1 ELSE 0 END) AS open
          FROM reports
         WHERE hidden = 0
         GROUP BY project_id`,
@@ -79,12 +83,17 @@ export function projectCounts() {
 // --- Reports ----------------------------------------------------------------
 
 /**
- * The next human-facing reference number. Allocated from the current maximum
- * rather than a sequence so that importing or deleting reports cannot produce a
- * number that has already been quoted to somebody.
+ * The next human-facing reference number. The highest number ever handed out
+ * is remembered separately from the reports table, so deleting the newest
+ * report cannot give its number to someone else: the old author's link would
+ * otherwise open a stranger's report. Call it inside the transaction that
+ * inserts the report.
  */
 export function nextRef() {
-  return (db.prepare('SELECT COALESCE(MAX(ref), 0) AS max FROM reports').get().max || 0) + 1
+  const highest = db.prepare('SELECT COALESCE(MAX(ref), 0) AS max FROM reports').get().max || 0
+  const ref = Math.max(highest, Number(settings.get('lastRef')) || 0) + 1
+  settings.set('lastRef', ref)
+  return ref
 }
 
 /**

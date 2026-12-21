@@ -3,15 +3,18 @@
 
 import { Router } from 'express'
 import { db, newId, now, transaction } from '../db.mjs'
+import { asyncRoute } from '../async.mjs'
 import * as settings from '../settings.mjs'
 import { rateLimit, voterId, submitterHash, dailySubmissionCount } from '../ratelimit.mjs'
 import { acceptScreenshots, uploadLimits, removeFiles } from '../uploads.mjs'
 import {
+  CLOSED_SQL,
   KINDS,
   addEvent,
   attachmentsFor,
   cleanEmail,
   cleanText,
+  isStatus,
   nextRef,
   projectCounts,
   publicEvent,
@@ -69,10 +72,10 @@ publicRouter.get('/projects/:slug', rateLimit('read', READ_LIMIT), requireBoard,
     params.push(kind)
   }
   if (status === 'open') {
-    where.push("r.status NOT IN ('done', 'declined')")
+    where.push(`r.status NOT IN ${CLOSED_SQL}`)
   } else if (status === 'closed') {
-    where.push("r.status IN ('done', 'declined')")
-  } else if (status && status !== 'all') {
+    where.push(`r.status IN ${CLOSED_SQL}`)
+  } else if (isStatus(status)) {
     where.push('r.status = ?')
     params.push(status)
   }
@@ -105,7 +108,10 @@ publicRouter.get('/projects/:slug', rateLimit('read', READ_LIMIT), requireBoard,
   })
 })
 
-publicRouter.get('/reports/:ref', rateLimit('read', READ_LIMIT), requireBoard, (req, res) => {
+// Not behind requireBoard: the author can always open their own report with the
+// token from the confirmation screen, even when the board is closed to everyone
+// else. Without it a private instance would give them no way to see a reply.
+publicRouter.get('/reports/:ref', rateLimit('read', READ_LIMIT), (req, res) => {
   const ref = Number(req.params.ref)
   if (!Number.isInteger(ref)) return res.status(404).json({ error: 'No such report.' })
 
@@ -115,7 +121,10 @@ publicRouter.get('/reports/:ref', rateLimit('read', READ_LIMIT), requireBoard, (
   // A hidden report is still reachable by its author, who has the token from
   // the confirmation screen — otherwise someone whose report was hidden as spam
   // would see their own link 404 with no explanation.
-  const isAuthor = req.query.t && req.query.t === report.manage_token
+  const isAuthor = typeof req.query.t === 'string' && req.query.t === report.manage_token
+  if (!isAuthor && !settings.get('publicBoard')) {
+    return res.status(403).json({ error: 'The reports list is not public on this instance.' })
+  }
   if (report.hidden && !isAuthor) return res.status(404).json({ error: 'No such report.' })
 
   const project = db.prepare('SELECT * FROM projects WHERE id = ?').get(report.project_id)
@@ -182,7 +191,7 @@ publicRouter.post('/reports/:id/vote', rateLimit('vote', 60), (req, res) => {
 
 // --- Submitting -------------------------------------------------------------
 
-publicRouter.post('/reports', rateLimit('submit', SUBMIT_LIMIT), acceptScreenshots, async (req, res) => {
+publicRouter.post('/reports', rateLimit('submit', SUBMIT_LIMIT), acceptScreenshots, asyncRoute(async (req, res) => {
   const files = req.files || []
   // Any early return has to take the already-written uploads with it.
   const fail = async (status, error) => {
@@ -195,6 +204,7 @@ publicRouter.post('/reports', rateLimit('submit', SUBMIT_LIMIT), acceptScreensho
   // Honeypot: a field hidden from people but not from the average bot. A filled
   // one is answered with success so the bot has nothing to learn from retrying.
   if (cleanText(body.website, 100)) {
+    await removeFiles(files.map((f) => f.filename))
     return res.json({ ok: true, ref: 0, token: '' })
   }
 
@@ -281,4 +291,4 @@ publicRouter.post('/reports', rateLimit('submit', SUBMIT_LIMIT), acceptScreensho
     await removeFiles(files.map((f) => f.filename))
     throw err
   }
-})
+}))
